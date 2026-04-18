@@ -1,4 +1,4 @@
-# wszxh.github.io
+# Xhlging.github.io
 
 个人主页 - 终端美学风格
 
@@ -16,18 +16,18 @@ python3 -m http.server 8080
 
 ```bash
 # 重命名仓库为 username.github.io
-git remote add origin git@github.com:wszxh/wszxh.github.io.git
+git remote add origin git@github.com:Xhlging/Xhlging.github.io.git
 git branch -M main
 git push -u origin main
 ```
 
-访问：`https://wszxh.github.io`
+访问：`https://Xhlging.github.io`
 
 ### 方法 2: 推送到普通仓库
 
 ```bash
 # 推送到任意仓库
-git remote add origin git@github.com:wszxh/personal-site.git
+git remote add origin git@github.com:Xhlging/personal-site.git
 git branch -M main
 git push -u origin main
 ```
@@ -38,7 +38,7 @@ git push -u origin main
 3. Branch: main → root
 4. Save
 
-访问：`https://wszxh.github.io/personal-site`
+访问：`https://Xhlging.github.io/personal-site`
 
 ## 自定义内容
 
