@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+    <title>wszxh | 计算机科学与技术</title>
+    <style>
+        :root {
+            --bg: #0d0d0a;
+            --text: #e0e0e0;
+            --accent: #ff6b6b;
+            --border: #333;
+            --muted: #888;
+            --panel-bg: #0f0f0f;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Menlo', 'Monaco', 'Courier New', monospace;
+            font-size: 14px;
+            line-height: 1.6;
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+        }
+
+        /* Status Bar Header */
+        .status-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px 24px;
+            border-bottom: 1px solid var(--border);
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            font-size: 12px;
+        }
+
+        .status-bar .brand {
+            color: var(--accent);
+            font-weight: bold;
+        }
+
+        .status-bar .status {
+            color: var(--muted);
+        }
+
+        .status-bar .status::before {
+            content: '◉ ';
+            color: #50fa7b;
+        }
+
+        /* Main Grid Layout */
+        .main {
+            display: grid;
+            grid-template-columns: 1fr;
+            max-width: 900px;
+            margin: 0 auto;
+            padding: 40px 24px;
+        }
+
+        /* Profile Section */
+        .profile {
+            margin-bottom: 60px;
+        }
+
+        .profile h1 {
+            font-size: 32px;
+            font-weight: normal;
+            margin-bottom: 8px;
+            letter-spacing: -1px;
+        }
+
+        .profile .tagline {
+            color: var(--muted);
+            font-size: 16px;
+            margin-bottom: 20px;
+        }
+
+        .profile .meta {
+            display: flex;
+            gap: 24px;
+            font-size: 13px;
+            color: var(--muted);
+        }
+
+        .profile .meta span::before {
+            content: '◈ ';
+            color: var(--accent);
+        }
+
+        /* Section Styling */
+        section {
+            margin-bottom: 60px;
+        }
+
+        .section-header {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 24px;
+            padding-bottom: 12px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .section-header h2 {
+            font-size: 18px;
+            font-weight: normal;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+        }
+
+        .section-header .icon {
+            color: var(--accent);
+            font-size: 20px;
+        }
+
+        /* About Content */
+        .about p {
+            margin-bottom: 16px;
+            max-width: 600px;
+        }
+
+        /* Skills Grid */
+        .skills-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 16px;
+        }
+
+        .skill-item {
+            background: var(--panel-bg);
+            padding: 16px;
+            border: 1px solid var(--border);
+        }
+
+        .skill-item h3 {
+            font-size: 14px;
+            margin-bottom: 8px;
+            color: var(--accent);
+        }
+
+        .skill-item p {
+            font-size: 13px;
+            color: var(--muted);
+        }
+
+        .skill-tags {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-top: 12px;
+        }
+
+        .skill-tag {
+            font-size: 11px;
+            padding: 4px 8px;
+            background: var(--border);
+            border-radius: 2px;
+        }
+
+        /* Projects List */
+        .projects-list {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .project-card {
+            background: var(--panel-bg);
+            padding: 20px;
+            border: 1px solid var(--border);
+            transition: border-color 0.2s;
+        }
+
+        .project-card:hover {
+            border-color: var(--accent);
+        }
+
+        .project-card h3 {
+            font-size: 16px;
+            margin-bottom: 8px;
+        }
+
+        .project-card h3 a {
+            color: var(--text);
+            text-decoration: none;
+        }
+
+        .project-card h3 a:hover {
+            color: var(--accent);
+        }
+
+        .project-card p {
+            font-size: 13px;
+            color: var(--muted);
+            margin-bottom: 12px;
+        }
+
+        .project-tech {
+            display: flex;
+            gap: 8px;
+            font-size: 12px;
+            color: var(--muted);
+        }
+
+        .project-tech span {
+            padding: 2px 8px;
+            background: var(--border);
+        }
+
+        /* Links Section */
+        .links-list {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .link-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 12px 0;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .link-item:last-child {
+            border-bottom: none;
+        }
+
+        .link-item .icon {
+            color: var(--accent);
+            font-size: 18px;
+            width: 24px;
+        }
+
+        .link-item a {
+            color: var(--text);
+            text-decoration: none;
+            font-size: 14px;
+        }
+
+        .link-item a:hover {
+            color: var(--accent);
+        }
+
+        .link-item .desc {
+            color: var(--muted);
+            font-size: 12px;
+            margin-left: auto;
+        }
+
+        /* Footer */
+        footer {
+            text-align: center;
+            padding: 40px 24px;
+            border-top: 1px solid var(--border);
+            color: var(--muted);
+            font-size: 12px;
+        }
+
+        /* Responsive */
+        @media (max-width: 600px) {
+            .main {
+                padding: 24px 16px;
+            }
+
+            .profile h1 {
+                font-size: 24px;
+            }
+
+            .profile .meta {
+                flex-direction: column;
+                gap: 8px;
+            }
+
+            .skills-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <header class="status-bar">
+        <span class="brand">◈ wszxh</span>
+        <span class="status">在线</span>
+    </header>
+
+    <main class="main">
+        <!-- Profile -->
+        <div class="profile">
+            <h1>wszxh</h1>
+            <p class="tagline">计算机科学与技术 · 大二 · 深度学习与具身智能</p>
+            <div class="meta">
+                <span>VPX 具身智能小组</span>
+                <span>C++ / Python</span>
+                <span>WSL2 + RTX 4060</span>
+            </div>
+        </div>
+
+        <!-- About -->
+        <section class="about">
+            <div class="section-header">
+                <span class="icon">◧</span>
+                <h2>关于我</h2>
+            </div>
+            <p>
+                计算机科学与技术专业大二学生，专注于深度学习与具身智能方向。
+                目前系统学习机器人学，使用《Robotics: Modelling, Planning and Control》作为主要教材。
+            </p>
+            <p>
+                偏好通过阅读经典论文理解核心概念，注重结构化知识体系和技术细节的深度掌握。
+                在实验室参与具身智能相关项目，使用 OrcaGym 等平台进行机器人仿真实验。
+            </p>
+        </section>
+
+        <!-- Skills -->
+        <section class="skills">
+            <div class="section-header">
+                <span class="icon">◐</span>
+                <h2>技术栈</h2>
+            </div>
+            <div class="skills-grid">
+                <div class="skill-item">
+                    <h3>编程语言</h3>
+                    <p>主力开发语言</p>
+                    <div class="skill-tags">
+                        <span class="skill-tag">C++</span>
+                        <span class="skill-tag">Python</span>
+                        <span class="skill-tag">JavaScript</span>
+                    </div>
+                </div>
+                <div class="skill-item">
+                    <h3>深度学习</h3>
+                    <p>模型与框架</p>
+                    <div class="skill-tags">
+                        <span class="skill-tag">PyTorch</span>
+                        <span class="skill-tag">Transformers</span>
+                        <span class="skill-tag">CNN/RNN</span>
+                    </div>
+                </div>
+                <div class="skill-item">
+                    <h3>机器人仿真</h3>
+                    <p>仿真环境</p>
+                    <div class="skill-tags">
+                        <span class="skill-tag">OrcaGym</span>
+                        <span class="skill-tag">RL</span>
+                        <span class="skill-tag">Motion Planning</span>
+                    </div>
+                </div>
+                <div class="skill-item">
+                    <h3>工具链</h3>
+                    <p>开发与部署</p>
+                    <div class="skill-tags">
+                        <span class="skill-tag">Git</span>
+                        <span class="skill-tag">WSL2</span>
+                        <span class="skill-tag">CUDA</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Projects -->
+        <section class="projects">
+            <div class="section-header">
+                <span class="icon">◰</span>
+                <h2>项目</h2>
+            </div>
+            <div class="projects-list">
+                <div class="project-card">
+                    <h3><a href="https://github.com/wszxh/color-viz-simple" target="_blank">ColorScope Simple</a></h3>
+                    <p>纯前端图片颜色聚类可视化工具 - K-means 算法 + D3.js 像素分析 + ECharts 交互展示</p>
+                    <div class="project-tech">
+                        <span>D3.js</span>
+                        <span>ECharts</span>
+                        <span>K-means</span>
+                    </div>
+                </div>
+                <div class="project-card">
+                    <h3><a href="#" target="_blank">OrcaGym 实验平台</a></h3>
+                    <p>具身智能机器人仿真实验环境配置与工作流搭建 - 支持 RL 训练与运动规划</p>
+                    <div class="project-tech">
+                        <span>OrcaGym</span>
+                        <span>Python</span>
+                        <span>RL</span>
+                    </div>
+                </div>
+                <div class="project-card">
+                    <h3><a href="#" target="_blank">深度学习论文研读</a></h3>
+                    <p>AlexNet、Transformer 等经典论文的深度解析与可视化笔记</p>
+                    <div class="project-tech">
+                        <span>PyTorch</span>
+                        <span>Matplotlib</span>
+                        <span>Markdown</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Links -->
+        <section class="links">
+            <div class="section-header">
+                <span class="icon">◉</span>
+                <h2>链接</h2>
+            </div>
+            <div class="links-list">
+                <div class="link-item">
+                    <span class="icon">◈</span>
+                    <a href="https://github.com/wszxh" target="_blank">GitHub</a>
+                    <span class="desc">代码仓库</span>
+                </div>
+                <div class="link-item">
+                    <span class="icon">◈</span>
+                    <a href="mailto:your-email@example.com">Email</a>
+                    <span class="desc">联系邮箱</span>
+                </div>
+                <div class="link-item">
+                    <span class="icon">◈</span>
+                    <a href="#">Blog</a>
+                    <span class="desc">技术博客（待建）</span>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <footer>
+        <p>Built with ◈ terminal aesthetic · 2026</p>
+    </footer>
+</body>
+</html>
