@@ -1,0 +1,341 @@
+/**
+ * Xhlging Personal Website Styles
+ * Terminal Aesthetic Design System
+ */
+
+/* ========================================
+   CSS Custom Properties (Design Tokens)
+   ======================================== */
+:root {
+    /* Colors */
+    --color-bg: #0d0d0a;
+    --color-text: #e0e0e0;
+    --color-accent: #ff6b6b;
+    --color-border: #333333;
+    --color-muted: #888888;
+    --color-panel-bg: #0f0f0f;
+    --color-status-online: #50fa7b;
+
+    /* Typography */
+    --font-family-mono: 'Menlo', 'Monaco', 'Courier New', monospace;
+    --font-size-base: 14px;
+    --line-height-base: 1.6;
+
+    /* Spacing */
+    --spacing-xs: 8px;
+    --spacing-sm: 12px;
+    --spacing-md: 16px;
+    --spacing-lg: 20px;
+    --spacing-xl: 24px;
+    --spacing-2xl: 40px;
+    --spacing-3xl: 60px;
+
+    /* Layout */
+    --max-width-content: 900px;
+    --border-width: 1px;
+    --border-radius-sm: 2px;
+
+    /* Transitions */
+    --transition-fast: 0.2s;
+}
+
+/* ========================================
+   Reset & Base Styles
+   ======================================== */
+*,
+*::before,
+*::after {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: var(--font-family-mono);
+    font-size: var(--font-size-base);
+    line-height: var(--line-height-base);
+    background-color: var(--color-bg);
+    color: var(--color-text);
+    min-height: 100vh;
+}
+
+a {
+    color: inherit;
+    text-decoration: none;
+}
+
+/* ========================================
+   Header - Status Bar
+   ======================================== */
+.status-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: var(--spacing-sm) var(--spacing-xl);
+    border-bottom: var(--border-width) solid var(--color-border);
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    font-size: 12px;
+}
+
+.status-bar__brand {
+    color: var(--color-accent);
+    font-weight: bold;
+}
+
+.status-bar__status {
+    color: var(--color-muted);
+}
+
+.status-bar__status::before {
+    content: '◉ ';
+    color: var(--color-status-online);
+}
+
+/* ========================================
+   Main Content Layout
+   ======================================== */
+.main {
+    display: grid;
+    grid-template-columns: 1fr;
+    max-width: var(--max-width-content);
+    margin: 0 auto;
+    padding: var(--spacing-2xl) var(--spacing-xl);
+}
+
+/* ========================================
+   Profile Section
+   ======================================== */
+.profile {
+    margin-bottom: var(--spacing-3xl);
+}
+
+.profile__title {
+    font-size: 32px;
+    font-weight: normal;
+    margin-bottom: var(--spacing-sm);
+    letter-spacing: -1px;
+}
+
+.profile__tagline {
+    color: var(--color-muted);
+    font-size: 16px;
+    margin-bottom: var(--spacing-md);
+}
+
+.profile__meta {
+    display: flex;
+    gap: var(--spacing-xl);
+    font-size: 13px;
+    color: var(--color-muted);
+}
+
+.profile__meta span::before {
+    content: '◈ ';
+    color: var(--color-accent);
+}
+
+/* ========================================
+   Section Components
+   ======================================== */
+.section {
+    margin-bottom: var(--spacing-3xl);
+}
+
+.section-header {
+    display: flex;
+    align-items: center;
+    gap: var(--spacing-sm);
+    margin-bottom: var(--spacing-xl);
+    padding-bottom: var(--spacing-sm);
+    border-bottom: var(--border-width) solid var(--color-border);
+}
+
+.section-header__icon {
+    color: var(--color-accent);
+    font-size: 20px;
+}
+
+.section-header__title {
+    font-size: 18px;
+    font-weight: normal;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+}
+
+/* ========================================
+   About Section
+   ======================================== */
+.about__content {
+    max-width: 600px;
+}
+
+.about__content p {
+    margin-bottom: var(--spacing-md);
+}
+
+/* ========================================
+   Skills Section
+   ======================================== */
+.skills-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: var(--spacing-md);
+}
+
+.skill-card {
+    background-color: var(--color-panel-bg);
+    padding: var(--spacing-md);
+    border: var(--border-width) solid var(--color-border);
+}
+
+.skill-card__title {
+    font-size: 14px;
+    margin-bottom: var(--spacing-xs);
+    color: var(--color-accent);
+}
+
+.skill-card__description {
+    font-size: 13px;
+    color: var(--color-muted);
+}
+
+.skill-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--spacing-xs);
+    margin-top: var(--spacing-sm);
+}
+
+.skill-tag {
+    font-size: 11px;
+    padding: 4px var(--spacing-xs);
+    background-color: var(--color-border);
+    border-radius: var(--border-radius-sm);
+}
+
+/* ========================================
+   Projects Section
+   ======================================== */
+.projects-list {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-xl);
+}
+
+.project-card {
+    background-color: var(--color-panel-bg);
+    padding: var(--spacing-xl);
+    border: var(--border-width) solid var(--color-border);
+    transition: border-color var(--transition-fast);
+}
+
+.project-card:hover {
+    border-color: var(--color-accent);
+}
+
+.project-card__title {
+    font-size: 16px;
+    margin-bottom: var(--spacing-xs);
+}
+
+.project-card__title a {
+    color: var(--color-text);
+}
+
+.project-card__title a:hover {
+    color: var(--color-accent);
+}
+
+.project-card__description {
+    font-size: 13px;
+    color: var(--color-muted);
+    margin-bottom: var(--spacing-sm);
+}
+
+.project-tech {
+    display: flex;
+    gap: var(--spacing-xs);
+    font-size: 12px;
+    color: var(--color-muted);
+}
+
+.project-tech span {
+    padding: 2px var(--spacing-xs);
+    background-color: var(--color-border);
+}
+
+/* ========================================
+   Links Section
+   ======================================== */
+.links-list {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-sm);
+}
+
+.link-item {
+    display: flex;
+    align-items: center;
+    gap: var(--spacing-sm);
+    padding: var(--spacing-sm) 0;
+    border-bottom: var(--border-width) solid var(--color-border);
+}
+
+.link-item:last-child {
+    border-bottom: none;
+}
+
+.link-item__icon {
+    color: var(--color-accent);
+    font-size: 18px;
+    width: 24px;
+}
+
+.link-item__link {
+    color: var(--color-text);
+    font-size: 14px;
+}
+
+.link-item__link:hover {
+    color: var(--color-accent);
+}
+
+.link-item__description {
+    color: var(--color-muted);
+    font-size: 12px;
+    margin-left: auto;
+}
+
+/* ========================================
+   Footer
+   ======================================== */
+.footer {
+    text-align: center;
+    padding: var(--spacing-2xl) var(--spacing-xl);
+    border-top: var(--border-width) solid var(--color-border);
+    color: var(--color-muted);
+    font-size: 12px;
+}
+
+/* ========================================
+   Responsive Design
+   ======================================== */
+@media (max-width: 600px) {
+    .main {
+        padding: var(--spacing-xl) var(--spacing-md);
+    }
+
+    .profile__title {
+        font-size: 24px;
+    }
+
+    .profile__meta {
+        flex-direction: column;
+        gap: var(--spacing-xs);
+    }
+
+    .skills-grid {
+        grid-template-columns: 1fr;
+    }
+}
