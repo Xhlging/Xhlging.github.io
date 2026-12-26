@@ -1,161 +1,163 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="zh-CN">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
-    <title>Xhlging | 计算机科学与技术</title>
-    <link rel="stylesheet" href="css/style.css">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>张潇瀚 Xhlging — AI 应用与全栈开发</title>
+<meta name="description" content="Xhlging 的项目与实验，涵盖话剧排练、视频处理、城市可视化与具身智能。">
+<style>*{box-sizing:border-box}
+:root{--paper:#f8f7f2;--ink:#1d211f;--line:#cdcfc7;--red:#f54d25}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px Arial,"PingFang SC","Microsoft YaHei",sans-serif}
+main,header,footer{width:min(86%,1180px);margin:auto}
+a{color:inherit;text-decoration:none}
+a:hover,button:hover{color:#bf3717}
+header,nav,.brand,.actions,.heading,.row,footer,.caption{display:flex;align-items:center;justify-content:space-between}
+header{height:84px;border-bottom:1px solid var(--line)}
+.brand{font-size:22px;font-weight:750;letter-spacing:-1px;gap:11px}
+.brand svg{width:30px}
+nav{gap:34px;font-size:14px;font-weight:600}
+.hero{display:grid;grid-template-columns:47% 53%;align-items:center;padding:54px 0 64px}
+.mono,.caption,small{font:12px/1.5 'Courier New',monospace;letter-spacing:.06em}
+.mono{display:flex;align-items:center;gap:10px;font-weight:bold}
+.mono:before{content:'';width:9px;height:9px;border-radius:50%;background:var(--red)}
+h1{font-size:clamp(65px,7.6vw,108px);letter-spacing:-.075em;margin:24px 0;line-height:1.03}
+em{color:var(--red);font-style:normal}
+p{line-height:1.85;margin:0;color:#505650}
+.hero p{font-size:clamp(15px,1.29vw,18px);max-width:26em}
+.actions{justify-content:start;gap:24px;margin-top:30px;font-size:14px;font-weight:600}
+.primary{background:var(--ink);color:white;padding:13px 21px;border-radius:6px}
+.primary:hover{background:#b83716;color:white}
+figure{margin:0;position:relative}
+svg{display:block;width:100%;height:auto}
+.caption{margin:0 4%;color:#555d56;font-size:11px}
+button{padding:6px 0;background:none;color:var(--ink);border:none;cursor:pointer;font:inherit}
+.heading{border-top:1px solid var(--ink);padding:26px 0 23px}
+h2,h3{margin:0;font-weight:650}
+h2{font-size:26px;letter-spacing:-1px}
+h2 small{margin-left:16px;color:#62645f;letter-spacing:.09em}
+.heading a{font-size:14px}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:26px;margin-bottom:65px}
+.art{overflow:hidden;border-radius:8px}
+.art svg{transition:transform .35s}
+.card:hover svg{transform:scale(1.045)}
+h3{font-size:21px;letter-spacing:-.5px;margin:18px 0 8px;display:flex;justify-content:space-between}
+.card p,.row p{font-size:15px}
+.card small{display:block;margin-top:14px;color:#626660;letter-spacing:0}
+.row{border-top:1px solid var(--line);padding:22px 0;gap:14px}
+.row b{width:32%;font-size:19px}
+.row p{flex:1}
+footer{padding:28px 0 40px;border-top:1px solid var(--ink);margin-top:66px;font-size:14px}
+@media(max-width:900px){
+main,header,footer{width:90%}.hero{grid-template-columns:50% 50%}.grid{gap:16px}.caption{letter-spacing:0}.card p{font-size:14px}
+}
+@media(max-width:720px){
+header{height:66px}nav{gap:18px;font-size:13px}.brand{font-size:19px;gap:6px}.brand svg{width:24px}
+.hero,.grid{grid-template-columns:1fr}.hero{gap:24px;padding:42px 0 32px}.grid{gap:36px;margin-bottom:44px}
+h1{font-size:clamp(60px,16vw,86px);margin:18px 0}.hero p{font-size:16px}.actions{margin-top:22px}
+figure{max-width:480px;width:100%;margin:auto}h2{font-size:22px}h2 small{display:none}
+.row{display:grid;grid-template-columns:1fr auto;gap:8px}.row b{width:auto}.row p{grid-row:2;grid-column:1/3}
+footer{gap:18px;flex-wrap:wrap;margin-top:34px}.heading{padding:22px 0}h3{margin-top:14px}
+}
+@media(prefers-reduced-motion:reduce){.art svg{transition:none}}
+.hero p{max-width:29em;text-wrap:balance}@media(max-width:1150px){.hero br{display:none}}
+</style>
 </head>
-<body>
-    <header class="status-bar">
-        <span class="status-bar__brand">◈ Xhlging</span>
-        <span class="status-bar__status">在线</span>
-    </header>
-
-    <main class="main">
-        <!-- Profile -->
-        <div class="profile">
-            <h1 class="profile__title">wszxh</h1>
-            <p class="profile__tagline">计算机科学与技术 · 大二 · 深度学习与具身智能</p>
-            <div class="profile__meta">
-                <span>VPX 具身智能小组</span>
-                <span>C++ / Python</span>
-                <span>WSL2 + RTX 4060</span>
-            </div>
-        </div>
-
-        <!-- About -->
-        <section class="section about">
-            <div class="section-header">
-                <span class="section-header__icon">◧</span>
-                <h2 class="section-header__title">关于我</h2>
-            </div>
-            <div class="about__content">
-                <p>
-                    计算机科学与技术专业大二学生，专注于深度学习与具身智能方向。
-                    目前系统学习机器人学，使用《Robotics: Modelling, Planning and Control》作为主要教材。
-                </p>
-                <p>
-                    偏好通过阅读经典论文理解核心概念，注重结构化知识体系和技术细节的深度掌握。
-                    在实验室参与具身智能相关项目，使用 OrcaGym 等平台进行机器人仿真实验。
-                </p>
-            </div>
-        </section>
-
-        <!-- Skills -->
-        <section class="section skills">
-            <div class="section-header">
-                <span class="section-header__icon">◐</span>
-                <h2 class="section-header__title">技术栈</h2>
-            </div>
-            <div class="skills-grid">
-                <div class="skill-card">
-                    <h3 class="skill-card__title">编程语言</h3>
-                    <p class="skill-card__description">主力开发语言</p>
-                    <div class="skill-tags">
-                        <span class="skill-tag">C++</span>
-                        <span class="skill-tag">Python</span>
-                        <span class="skill-tag">JavaScript</span>
-                    </div>
-                </div>
-                <div class="skill-card">
-                    <h3 class="skill-card__title">深度学习</h3>
-                    <p class="skill-card__description">模型与框架</p>
-                    <div class="skill-tags">
-                        <span class="skill-tag">PyTorch</span>
-                        <span class="skill-tag">Transformers</span>
-                        <span class="skill-tag">CNN/RNN</span>
-                    </div>
-                </div>
-                <div class="skill-card">
-                    <h3 class="skill-card__title">机器人仿真</h3>
-                    <p class="skill-card__description">仿真环境</p>
-                    <div class="skill-tags">
-                        <span class="skill-tag">OrcaGym</span>
-                        <span class="skill-tag">RL</span>
-                        <span class="skill-tag">Motion Planning</span>
-                    </div>
-                </div>
-                <div class="skill-card">
-                    <h3 class="skill-card__title">工具链</h3>
-                    <p class="skill-card__description">开发与部署</p>
-                    <div class="skill-tags">
-                        <span class="skill-tag">Git</span>
-                        <span class="skill-tag">WSL2</span>
-                        <span class="skill-tag">CUDA</span>
-                    </div>
-                </div>
-            </div>
-        </section>
-
-        <!-- Projects -->
-        <section class="section projects">
-            <div class="section-header">
-                <span class="section-header__icon">◰</span>
-                <h2 class="section-header__title">项目</h2>
-            </div>
-            <div class="projects-list">
-                <div class="project-card">
-                    <h3 class="project-card__title"><a href="https://github.com/Xhlging/color-viz-simple" target="_blank" rel="noopener">ColorScope Simple</a></h3>
-                    <p class="project-card__description">纯前端图片颜色聚类可视化工具 - K-means 算法 + D3.js 像素分析 + ECharts 交互展示</p>
-                    <div class="project-tech">
-                        <span>D3.js</span>
-                        <span>ECharts</span>
-                        <span>K-means</span>
-                    </div>
-                </div>
-                <div class="project-card">
-                    <h3 class="project-card__title"><a href="#" target="_blank" rel="noopener">OrcaGym 实验平台</a></h3>
-                    <p class="project-card__description">具身智能机器人仿真实验环境配置与工作流搭建 - 支持 RL 训练与运动规划</p>
-                    <div class="project-tech">
-                        <span>OrcaGym</span>
-                        <span>Python</span>
-                        <span>RL</span>
-                    </div>
-                </div>
-                <div class="project-card">
-                    <h3 class="project-card__title"><a href="#" target="_blank" rel="noopener">深度学习论文研读</a></h3>
-                    <p class="project-card__description">AlexNet、Transformer 等经典论文的深度解析与可视化笔记</p>
-                    <div class="project-tech">
-                        <span>PyTorch</span>
-                        <span>Matplotlib</span>
-                        <span>Markdown</span>
-                    </div>
-                </div>
-            </div>
-        </section>
-
-        <!-- Links -->
-        <section class="section links">
-            <div class="section-header">
-                <span class="section-header__icon">◉</span>
-                <h2 class="section-header__title">链接</h2>
-            </div>
-            <div class="links-list">
-                <div class="link-item">
-                    <span class="link-item__icon">◈</span>
-                    <a class="link-item__link" href="https://github.com/Xhlging" target="_blank" rel="noopener">GitHub</a>
-                    <span class="link-item__description">代码仓库</span>
-                </div>
-                <div class="link-item">
-                    <span class="link-item__icon">◈</span>
-                    <a class="link-item__link" href="mailto:your-email@example.com">Email</a>
-                    <span class="link-item__description">联系邮箱</span>
-                </div>
-                <div class="link-item">
-                    <span class="link-item__icon">◈</span>
-                    <a class="link-item__link" href="#">Blog</a>
-                    <span class="link-item__description">技术博客（待建）</span>
-                </div>
-            </div>
-        </section>
-    </main>
-
-    <footer class="footer">
-        <p>Built with ◈ terminal aesthetic · 2026</p>
-    </footer>
-
-    <script src="js/main.js"></script>
-</body>
-</html>
+<body id="top">
+<header>
+<a class="brand" href="#top"><svg viewBox="0 0 32 32" aria-hidden="true"><path fill="#f54d25" d="M0 2h10l6 9 6-9h10L21 16l11 14H22l-6-9-6 9H0l11-14Z"/></svg>Xhlging</a>
+<nav><a href="#work">作品</a><a href="#lab">实验</a><a href="https://github.com/Xhlging">GitHub ↗</a></nav>
+</header>
+<main>
+<section class="hero">
+<div>
+<div class="mono">SHANGHAI &nbsp; / &nbsp; CHINA</div>
+<h1>Xhlging<em>.</em></h1>
+<p>我是张潇瀚，华东师范大学计算机科学与技术本科生。<br>我做 AI 应用和全栈开发，也在 VPX 小组探索具身智能。</p>
+<div class="actions"><a class="primary" href="#work">浏览作品　↓</a><a href="mailto:wszxhhhh@outlook.com">邮件联系 ↗</a></div>
+</div>
+<figure>
+<svg viewBox="0 0 600 350" role="img" aria-label="橙红落日下由数学曲线绘制的山脊">
+<defs><pattern id="dots" width="16" height="16" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r=".85" fill="#ced0c6"/></pattern></defs>
+<rect x="24" y="18" width="550" height="305" fill="url(#dots)"/>
+<path d="M18 18h12M24 12v12M568 18h12M574 12v12M18 323h12M24 317v12M568 323h12M574 317v12" stroke="currentColor"/>
+<circle cx="418" cy="110" r="74" fill="#ff532c"/>
+<g id="terrain"></g></svg>
+<figcaption class="caption">FIG. 01 &nbsp; / &nbsp; DIGITAL TERRAIN<button id="change">↻ 换一座山</button></figcaption>
+</figure>
+</section>
+<section id="work">
+<div class="heading"><h2>精选作品<small>SELECTED WORK</small></h2><a href="https://github.com/Xhlging?tab=repositories">全部项目 ↗</a></div>
+<div class="grid">
+<a class="card" href="https://github.com/Xhlging/ChangJiBen">
+<div class="art"><svg viewBox="0 0 400 240" aria-hidden="true">
+<defs>
+<linearGradient id="spot" x2="0" y2="1"><stop stop-color="#fff7cf"/><stop offset="1" stop-color="#fff6d4" stop-opacity=".22"/></linearGradient>
+<pattern id="curtain" width="26" height="240" patternUnits="userSpaceOnUse"><rect width="26" height="240" fill="#232554"/><path d="M0 0h15l9 240H0" fill="#343678"/></pattern></defs>
+<rect width="400" height="240" fill="url(#curtain)"/><path d="M0 200L400 166V240H0" fill="#171833"/>
+<path d="M93 -10L127 -10L321 195H151Z" fill="url(#spot)"/><ellipse cx="236" cy="195" rx="85" ry="13" fill="#ffeeb4"/>
+<g stroke="#16162e" stroke-width="6" fill="none"><path d="M214 194l-9-70 41-4 5 39-40 4M248 159l6 32m-25-29 4 38m-20-37 18 5 37-4-17-7m14 7 5 30"/><path stroke-width="13" d="M206 131l41-4"/></g>
+</svg></div>
+<h3>场记本 <span>↗</span></h3><p>把台词和舞台走位放在一起。用 AI 整理角色与道具，点击一句台词就能回放演员的动作。</p><small>JavaScript · C# · WebView2 · LLM</small></a>
+<a class="card" href="https://github.com/Xhlging/Video2gif">
+<div class="art"><svg viewBox="0 0 400 240" aria-hidden="true"><rect width="400" height="240" fill="#ffad7f"/><g id="film"></g></svg></div>
+<h3>Video2gif <span>↗</span></h3><p>在网页里截取视频、调整比例、添加水印。批量导出 GIF、WebP 或 APNG，随时查看转码进度。</p><small>Python · Flask · FFmpeg · Docker</small></a>
+<a class="card" href="https://github.com/Xhlging/urban-dna">
+<div class="art"><svg viewBox="0 0 400 240" aria-hidden="true"><rect width="400" height="240" fill="#b8d4ba"/><g id="city" transform="translate(10 0) scale(.95)"></g></svg></div>
+<h3>Urban DNA <span>↗</span></h3><p>在地图上比较上海 16 个区的教育、医疗与交通。选中两个区对照排名，也能追溯评分所用的数据。</p><small>React · TypeScript · MapLibre</small></a>
+</div></section>
+<section id="lab">
+<div class="heading"><h2>实验与笔记<small>LAB NOTES</small></h2></div>
+<a class="row" href="https://github.com/Xhlging/embodied-intelligence-learning"><b>具身智能学习记录</b><p>在 VPX 小组学习机器人学，研读 VLA 论文，复现 ACT 并开展仿真实验。</p><span>↗</span></a>
+<a class="row" href="https://github.com/Xhlging/cuda-self-attention"><b>CUDA Self-Attention</b><p>从朴素实现到共享内存分块，用 PyTorch 对照验证自注意力算子的精度。</p><span>↗</span></a>
+<a class="row" href="https://github.com/Xhlging/color-viz-simple"><b>ColorScope</b><p>用 K-means 聚类提取图片主色，探索像素分布和颜色占比。</p><span>↗</span></a>
+</section>
+</main>
+<footer><span>© 2026 张潇瀚</span><a href="mailto:wszxhhhh@outlook.com">wszxhhhh@outlook.com</a><a href="#top">回到顶部 ↑</a></footer>
+<script>const svgNS='http://www.w3.org/2000/svg';
+function shape(parent,name,attrs){
+ const el=document.createElementNS(svgNS,name);
+ for(const [k,v] of Object.entries(attrs)) el.setAttribute(k,v);
+ parent.append(el);return el;
+}
+const mountain=document.querySelector('#terrain');
+function landscape(phase=0){
+ mountain.replaceChildren();
+ const paths=[];
+ for(let j=0;j<=68;j++){
+  const t=j/68;
+  let d='';
+  for(let i=0;i<=220;i++){
+   let u=i/220,x=26+488*u+65*t;
+   let a=Math.sin(u*Math.PI);
+   let z=145*Math.exp(-(((u-.55+.12*t+.075*Math.sin(phase))/.19)**2)-((t-.38)/.45)**2)
+    +74*Math.exp(-(((u-.24)/.16)**2)-((t-.62)/.29)**2)
+    +69*Math.exp(-(((u-.82)/.13)**2)-((t-.32)/.43)**2)
+    +14*a*Math.sin(u*16+t*5+phase);
+   let y=186+136*t-28*u-z;
+   d+=(i?'L':'M')+x.toFixed(1)+' '+y.toFixed(1);
+  }
+  paths.push(d);
+ }
+ for(const d of paths) shape(mountain,'path',{d,stroke:'#212421','stroke-width':1.04,fill:'none'});
+}
+landscape();
+let phase=0;
+document.querySelector('#change').onclick=()=>{phase+=1.65;landscape(phase)};
+const city=document.querySelector('#city');
+for(let i=0;i<11;i++)for(let j=0;j<11;j++){
+ if(i===5||j===7||i===j+2)continue;
+ let x=200+(i-j)*15,y=84+(i+j)*7.3,h=4+Math.round((Math.sin(i*53+j*34)+1)*21*Math.exp(-((i-5)**2+(j-4)**2)/24));
+ if(i===4&&j===4)h=96;
+ const c=i===4&&j===4;
+ shape(city,'path',{d:'M'+x+' '+(y-h)+'l13 6 -13 6 -13 -6Z',fill:c?'#ff815a':'#e8f6c9'});
+ shape(city,'path',{d:'M'+x+' '+(y-h+12)+'l13 -6v'+h+'l-13 6Z',fill:c?'#bd3524':'#235349'});
+ shape(city,'path',{d:'M'+x+' '+(y-h+12)+'l-13 -6v'+h+'l13 6Z',fill:c?'#fb512d':'#6a9881'});
+}
+const film=document.querySelector('#film');
+for(let i=0;i<8;i++){
+ const g=shape(film,'g',{transform:'translate('+(73+i*16)+' '+(75-i*3)+') rotate('+(i*4-14)+' 74 53)'});
+ shape(g,'rect',{width:148,height:106,rx:7,fill:i===7?'#fff0d7':'#ff633d',stroke:'#311e19','stroke-width':1.5});
+ if(i===7)shape(g,'path',{d:'M61 31L97 53L61 75Z',fill:'#ff582b'});
+}
+</script>
+</body></html>
