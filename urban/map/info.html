@@ -1,0 +1,12 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Urban DNA · 底图数据</title>
+<body style="max-width:44em;margin:6vh auto;padding:1em;font:16px/1.8 system-ui;color:#183436">
+<h1>上海及周边底图</h1>
+<p>© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap 贡献者</a>，经 <a href="https://openfreemap.org/">OpenFreeMap</a> 与 © <a href="https://openmaptiles.org/">OpenMapTiles</a> 提供。数据依据 <a href="https://opendatacommons.org/licenses/odbl/1-0/">ODbL 1.0</a> 开放。</p>
+<p>本站从 OpenFreeMap 20261220_080001_pt 数据集中提取了上海及周边的道路、水体、水道、土地覆盖、土地用途和边界图层。下方是对应的机器可读矢量瓦片，采用同一 ODbL 许可。上海行政区评分和应用数据另见应用内的数据来源。</p>
+<div id="list"></div><script>
+for(let z=6;z<=9;z++){
+const p=document.createElement('p');p.textContent='Z'+z+' · ';
+for(let x=426>>(9-z);x<=(431>>(9-z));x++)for(let y=206>>(9-z);y<=(211>>(9-z));y++){
+const a=document.createElement('a');a.href=z+'-'+x+'-'+y+'.pbf';a.textContent=x+'/'+y;p.append(a,' ')}
+document.querySelector('#list').append(p)}
+</script></body></html>
