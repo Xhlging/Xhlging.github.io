@@ -50,7 +50,7 @@ h2{font:700 28px var(--song);letter-spacing:.12em}
 .entry .desc{flex:1}
 .tag{color:#647168;font-size:13px}
 footer.wrap{margin-top:60px;padding:26px 0 40px;border-top:1px solid var(--line);font-size:14px;gap:12px;flex-wrap:wrap}
-dialog{border:0;padding:0;width:100%;max-width:none;height:100dvh;max-height:none;background:var(--paper);color:var(--ink)}
+dialog{border:0;padding:0;width:100%;max-width:none;height:100vh;height:100dvh;max-height:none;background:var(--paper);color:var(--ink)}
 dialog[open]{display:flex;flex-direction:column}
 body:has(dialog[open]){overflow:hidden}
 .bar{padding:10px 2vw;gap:18px;border-bottom:1px solid var(--line);font-size:14px;min-height:56px}
@@ -94,12 +94,12 @@ footer.wrap{margin-top:25px;font-size:13px}
 <div class="links"><a class="enter" href="#work">浏览作品　↓</a><a href="mailto:wszxhhhh@outlook.com">邮件联系 ↗</a></div>
 </div></div>
 <main class="wrap">
-<section id="work"><div class="heading"><b class="num">壹</b><h2>在线作品</h2><span>点击即用 · 网页应用</span></div><div class="grid"></div></section>
-<section><div class="heading"><b class="num">贰</b><h2>随手工具</h2><span>浏览器移植版</span></div><div id="tools"></div></section>
-<section id="lab"><div class="heading"><b class="num">叁</b><h2>实验手记</h2><span>录像、数据与源码</span></div><div id="reports"></div></section>
+<section id="work"><div class="heading"><b class="num">壹</b><h2>在线作品</h2><span>点击即用 · 网页应用</span></div><div class="grid"><a href="./urban/index.html" class="tile" aria-haspopup="dialog" data-project="urban"><span class="window"><img src="previews/urban.webp" alt="Urban DNA 实际界面"></span><span class="caption">Urban DNA<span class="arrow">→</span></span><span class="desc">在 3D 地图上对比上海 16 个区的教育、医疗和交通，查看指标与本地分析。</span></a><a href="./stage/index.html" class="tile" aria-haspopup="dialog" data-project="stage"><span class="window"><img src="previews/stage.webp" alt="场记本 实际界面"></span><span class="caption">场记本<span class="arrow">→</span></span><span class="desc">打开示例剧本《末班车》，点击台词排练走位。可导入台本，数据保存在本机。</span></a><a href="./color/index.html" class="tile" aria-haspopup="dialog" data-project="color"><span class="window"><img src="previews/color.webp" alt="ColorScope 实际界面"></span><span class="caption">ColorScope<span class="arrow">→</span></span><span class="desc">上传图片或选择样例，用 K-means 提取主色、比较色彩占比并重建图片。</span></a></div></section>
+<section><div class="heading"><b class="num">贰</b><h2>随手工具</h2><span>浏览器移植版</span></div><div id="tools"><a href="./notes/gif.html" class="entry" aria-haspopup="dialog" data-project="gif"><strong>Video2gif</strong><span class="desc">截取本地视频片段，在浏览器中生成并下载 GIF。</span><span class="tag">视频转换</span><span class="arrow">→</span></a><a href="./notes/keys.html" class="entry" aria-haspopup="dialog" data-project="keys"><strong>智能九键输入</strong><span class="desc">用数字查词、添加新词，查看原版字典树代码。</span><span class="tag">词库查询</span><span class="arrow">→</span></a></div></section>
+<section id="lab"><div class="heading"><b class="num">叁</b><h2>实验手记</h2><span>录像、数据与源码</span></div><div id="reports"><a href="./notes/act.html" class="entry" aria-haspopup="dialog" data-project="act"><strong>双臂机器人 · ACT</strong><span class="desc">观看双臂插销任务的仿真录像，阅读训练与评估记录。</span><span class="tag">录像与报告</span><span class="arrow">→</span></a><a href="./notes/cuda.html" class="entry" aria-haspopup="dialog" data-project="cuda"><strong>CUDA Self-Attention</strong><span class="desc">对照朴素版、分块版与 PyTorch 的计算耗时和数值误差。</span><span class="tag">性能测试</span><span class="arrow">→</span></a><a href="./notes/port.html" class="entry" aria-haspopup="dialog" data-project="port"><strong>智慧港口调度</strong><span class="desc">从 BFS 寻路到机器人协同避让，回看各版算法的测试结果。</span><span class="tag">测试记录</span><span class="arrow">→</span></a><a href="./notes/pcnn.html" class="entry" aria-haspopup="dialog" data-project="pcnn"><strong>PCNN 关系抽取</strong><span class="desc">查看训练损失与 F1 曲线、模型结构和预测脚本。</span><span class="tag">训练曲线</span><span class="arrow">→</span></a><a href="./notes/gl.html" class="entry" aria-haspopup="dialog" data-project="gl"><strong>OpenGL 窗口实验</strong><span class="desc">阅读窗口初始化、顶点缓冲与渲染循环的 C++ 源码。</span><span class="tag">源文件</span><span class="arrow">→</span></a></div></section>
 </main>
 <footer class="wrap"><span>张潇瀚 · Xhlging</span><a href="mailto:wszxhhhh@outlook.com">wszxhhhh@outlook.com</a><a href="https://github.com/Xhlging/Xhlging.github.io">本站源码 ↗</a><a href="#top">回顶 ↑</a></footer>
-<dialog aria-labelledby="title"><div class="bar"><button id="close">← 返回</button><strong id="title"></strong><button id="zoom">原尺寸</button><a id="source" target="_blank" rel="noopener">源码 ↗</a><a id="tab" target="_blank" rel="noopener">新窗口 ↗</a></div><div id="viewport"></div></dialog>
+<dialog aria-labelledby="title"><div class="bar"><button id="close">← 返回</button><strong id="title"></strong><button id="zoom">原尺寸</button><a id="source" target="_blank" rel="noopener">源码 ↗</a><a id="tab" target="_blank" rel="noopener">新窗口 ↗</a></div><div id="status" role="status" style="padding:10px;text-align:center;font-size:14px" hidden></div><div id="viewport"></div></dialog>
 <script>
 const items=[
  ['urban','Urban DNA','在 3D 地图上对比上海 16 个区的教育、医疗和交通，查看指标与本地分析。','urban-dna','',1180],
@@ -125,7 +125,8 @@ function resize(){
  frame.style.height=Math.max(minimum?720:0,Math.floor(h/scale))+'px';
  $('#zoom').textContent=original?'适应屏幕':'原尺寸';
 }
-new ResizeObserver(resize).observe(view);
+if(window.ResizeObserver)new ResizeObserver(resize).observe(view);
+else window.addEventListener('resize',resize);
 $('#zoom').onclick=()=>{original=!original;resize()};
 function route(){
  const key=location.hash.slice(1),item=items.find(i=>i[0]===key);
@@ -138,10 +139,23 @@ function route(){
  minimum=id==='urban'?0:min||0;original=false;
  $('#source').href='https://github.com/Xhlging/'+repo;
  $('#tab').href=url;$('#title').textContent=title;
+ if(typeof dialog.showModal!=='function'){location.replace(url);return}
  if(!dialog.open)dialog.showModal();
+ const status=$('#status');
+ status.hidden=false;
+ status.textContent='正在加载 '+title+'…';
+ const warn=()=>{status.hidden=false;status.innerHTML='加载较慢或未能显示。<a style="text-decoration:underline" href="'+url+'">直接打开 '+title+'</a> '+(id==='urban'?'<a style="text-decoration:underline" href="./urban/index.html?map=2d">使用二维地图</a>':'')};
  frame=document.createElement('iframe');frame.title=title;frame.src=url;
- view.replaceChildren(frame);view.scrollTo(0,0);resize();
- frame.onload=()=>{try{frame.contentWindow.addEventListener('keydown',e=>{if(e.key==='Escape'&&!e.defaultPrevented&&!frame.contentDocument.querySelector('dialog[open]'))closeProject()})}catch{}};
+ const current=frame;
+ const timeout=setTimeout(()=>{if(frame===current)warn()},12000);
+ view.replaceChildren(frame);view.scrollTop=0;resize();
+ frame.onload=()=>{
+ if(frame!==current)return;
+ clearTimeout(timeout);
+ try{
+ if(!frame.contentDocument?.body||frame.contentDocument.title.includes('Page not found')){warn();return}
+ status.hidden=true;resize();
+ frame.contentWindow.addEventListener('keydown',e=>{if(e.key==='Escape'&&!e.defaultPrevented&&!frame.contentDocument.querySelector('dialog[open]'))closeProject()})}catch{warn()}};
 }
 function closeProject(){
  if(history.state?.project)history.back();
@@ -149,11 +163,12 @@ function closeProject(){
 }
 dialog.oncancel=e=>{e.preventDefault();closeProject()};
 $('#close').onclick=closeProject;
-items.forEach(([id,title,desc,repo,tag,min],i)=>{
- const a=document.createElement('a');a.href='#'+id;a.className=min?'tile':'entry';a.setAttribute('aria-haspopup','dialog');
- a.innerHTML=min?'<span class="window"><img src="previews/'+id+'.webp" alt="'+title+' 实际界面"></span><span class="caption">'+title+'<span class="arrow">→</span></span><span class="desc">'+desc+'</span>':'<strong>'+title+'</strong><span class="desc">'+desc+'</span><span class="tag">'+tag+'</span><span class="arrow">→</span>';
- a.onclick=e=>{if(e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;e.preventDefault();last=a;history.pushState({project:true},'',a.hash);route()};
- $(min?'.grid':i<5?'#tools':'#reports').append(a)
+document.querySelectorAll('[data-project]').forEach(a=>{
+ a.onclick=e=>{
+  if(e.ctrlKey||e.metaKey||e.shiftKey||e.altKey||!dialog.showModal)return;
+  try{last=a;history.pushState({project:true},'','#'+a.dataset.project);route();e.preventDefault()}
+  catch{location.assign(a.href)}
+ };
 });
 window.addEventListener('hashchange',route);route()
 </script>
