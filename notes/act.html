@@ -1,0 +1,301 @@
+<!doctype html><html lang="zh-CN"><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1"><title>ACT 复现</title>
+<style>
+*{box-sizing:border-box}body{margin:4vh auto;padding:0 6vw 4rem;max-width:1050px;background:#faf8f1;color:#213e36;line-height:1.85;font:16px/1.8 system-ui,sans-serif;overflow-wrap:anywhere}h1,h2{font-family:"Songti SC","Noto Serif CJK SC",serif;line-height:1.45}h1{font-size:clamp(24px,4vw,35px)}h2{border-top:1px solid #bdc9bd;padding-top:22px;margin-top:32px}img,video{display:block;max-width:100%;margin:18px auto;border-radius:5px}video{max-height:51vh;background:#12231e}pre{overflow:auto;padding:20px;background:#172e2a;color:#f5ead7;line-height:1.55;border-radius:6px;font-size:14px}table{display:block;max-width:100%;overflow:auto;border-collapse:collapse}th,td{padding:7px 14px;border:1px solid #bac8be}th{background:#e2eae4}a{color:#a33d29}button,input,select{padding:10px;max-width:100%;font:inherit;border:1px solid #b2c2ba;border-radius:5px}button{background:#21574b;color:white;cursor:pointer}button:disabled{opacity:.5}#keys{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;max-width:450px;margin:12px 0}output{display:block;margin:14px 0}details{margin:20px 0}summary{cursor:pointer}small{color:#466558}
+</style><body><h1>双臂插销 · ACT 评估录像</h1><video controls muted playsinline preload="metadata"><source src="act.mp4" type="video/mp4"><source src="act.webm" type="video/webm"></video><small>第 5 号评估录像 · gym-aloha / AlohaInsertion-v0</small><h1 id="phase-4-act-复现报告">Phase 4: ACT 复现报告</h1>
+<blockquote>
+<p>任务: 阅读 ACT 论文 + 了解 ALOHA 设备 + 跑通仿真环境<br />
+论文: <a href="https://arxiv.org/abs/2304.13705">Learning Fine-Grained
+Bimanual Manipulation with Low-Cost Hardware
+(arXiv:2304.13705)</a><br />
+复现链路: LeRobot 0.6.1 (ACTPolicy) + gym-aloha (MuJoCo) +
+官方演示数据集</p>
+</blockquote>
+<h2 id="实验环境">实验环境</h2>
+<table>
+<thead>
+<tr class="header">
+<th>项目</th>
+<th>配置</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>仿真环境</td>
+<td><strong>gym-aloha</strong> 0.1.4 (HuggingFace) —
+<code>AlohaInsertion-v0</code> 双手插销任务</td>
+</tr>
+<tr class="even">
+<td>物理引擎</td>
+<td>MuJoCo 3.11.0 + dm_control 1.0.44</td>
+</tr>
+<tr class="odd">
+<td>框架</td>
+<td><strong>LeRobot 0.6.1</strong>（内置 ACTPolicy）+ PyTorch 2.11 +
+CUDA 13.0</td>
+</tr>
+<tr class="even">
+<td>硬件</td>
+<td>RTX 4060 8GB (WSL2)，训练 GPU 利用率 98%</td>
+</tr>
+<tr class="odd">
+<td>数据集</td>
+<td><code>lerobot/aloha_sim_insertion_human</code> — 50 episodes, 25000
+帧, 人类遥操作演示 (88MB)</td>
+</tr>
+<tr class="even">
+<td>Python</td>
+<td>3.13.12</td>
+</tr>
+</tbody>
+</table>
+<h2 id="复现步骤">复现步骤</h2>
+<pre class="bash"><code># 1. 环境安装（关键版本组合，踩坑后锁定）
+pip install --no-deps gym-aloha dm-control        # 跳过 labmaze（Python 3.13 无 wheel 且需 bazel）
+pip install &quot;mujoco&gt;=3.11&quot; gymnasium imageio imageio-ffmpeg dm-env dm-tree
+pip install &quot;lerobot[dataset,training]&quot; &quot;transformers&gt;=5.4,&lt;5.6&quot; &quot;huggingface-hub&gt;=1.6,&lt;2.0&quot; opencv-python
+
+# 2. 下载演示数据集
+HF_ENDPOINT=https://hf-mirror.com huggingface-cli download lerobot/aloha_sim_insertion_human \
+  --repo-type dataset --local-dir data/aloha_sim_insertion_human
+
+# 3. 训练（包装脚本解决 3 个兼容问题，见下）
+python3 train_aloha.py \
+  --env.type aloha --env.task AlohaInsertion-v0 \
+  --policy.type act --policy.push_to_hub false \
+  --dataset.repo_id lerobot/aloha_sim_insertion_human --dataset.root ./data \
+  --output_dir ./outputs/act_aloha_insertion \
+  --steps 10000 --batch_size 8 --num_workers 4 \
+  --save_freq 2000 --env_eval_freq 10000 \
+  --eval.use_async_envs false --eval.batch_size 2 --eval.n_episodes 10
+
+# 4. 续训（从 checkpoint 恢复）
+python3 train_aloha.py \
+  --config_path ./outputs/act_aloha_insertion/checkpoints/last/pretrained_model/train_config.json \
+  --resume true --steps 20000</code></pre>
+<p><strong>包装脚本 <code>train_aloha.py</code>
+解决的兼容问题</strong>：</p>
+<ol type="1">
+<li>gym-aloha 只在 <code>import gym_aloha</code> 时注册 gymnasium
+环境——训练进程提前 import</li>
+<li>lerobot eval 调用 <code>env.call("task_description")</code>——给
+AlohaEnv monkey-patch 该属性</li>
+<li>WSL2 无 X server——<code>--eval.use_async_envs false</code> 用
+SyncVectorEnv 避免子进程渲染崩溃</li>
+</ol>
+<h2 id="实验结果">实验结果</h2>
+<table>
+<thead>
+<tr class="header">
+<th>指标</th>
+<th>结果</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>训练</td>
+<td>20000 步（约 50 分钟 @ 6.9 step/s）</td>
+</tr>
+<tr class="even">
+<td>评估</td>
+<td>10 episodes @ step 20000</td>
+</tr>
+<tr class="odd">
+<td><strong>成功率</strong></td>
+<td><strong>1/10 = 10%</strong></td>
+</tr>
+<tr class="even">
+<td>评估视频</td>
+<td><code>output/eval_episode_0~9.mp4</code>（<strong>10
+个完整</strong>，独立评估生成）</td>
+</tr>
+<tr class="odd">
+<td>Checkpoints</td>
+<td>10 个（2000 步间隔）+ last</td>
+</tr>
+</tbody>
+</table>
+<blockquote>
+<p>说明：训练过程中的评估（<code>--env_eval_freq</code>）只渲染前 4
+个视频（LeRobot 内部硬编码
+<code>max_episodes_rendered=4</code>，省磁盘）；完整的 10
+个视频用独立评估生成：</p>
+<pre class="bash"><code>python3 eval_aloha.py \
+  --policy.path ./outputs/act_aloha_insertion/checkpoints/last/pretrained_model \
+  --env.type aloha --env.task AlohaInsertion-v0 \
+  --eval.n_episodes 10 --eval.use_async_envs false --eval.batch_size 1</code></pre>
+<p><code>eval_episode_5.mp4</code> 为成功案例（max_reward=4）。</p>
+</blockquote>
+<h3 id="训练曲线两个阶段的对比">训练曲线（两个阶段的对比）</h3>
+<table>
+<thead>
+<tr class="header">
+<th>训练步数</th>
+<th style="text-align: center;">成功率</th>
+<th style="text-align: center;">高奖励 episodes</th>
+<th>分析</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>10000</td>
+<td style="text-align: center;">1/10 = 10%</td>
+<td style="text-align: center;">6/10 (200~461)</td>
+<td>大部分 episode 接近成功（插销几乎到位）</td>
+</tr>
+<tr class="even">
+<td>20000</td>
+<td style="text-align: center;">1/10 = 10%</td>
+<td style="text-align: center;">4/10 (316~386)</td>
+<td><strong>续训无明显提升</strong>——模型已收敛</td>
+</tr>
+</tbody>
+</table>
+<h3 id="结果分析">结果分析</h3>
+<ol type="1">
+<li><strong>成功率偏低但符合预期</strong>：LeRobot 官方参考（500-episode
+统计）中 gym-aloha AlohaInsertion 的 ACT 成功率 ≈ 20%。10 个样本的 10%
+在统计噪声范围内，且多个 episode
+获得高奖励（接近成功但插销未完全插入）</li>
+<li><strong>20000 步未见提升</strong>：ACT 在 10000
+步左右已收敛——续训收益低，说明该配置（batch 8 / lr 1e-5 / kl_weight 10 /
+chunk 100）已到模型能力上限</li>
+<li><strong>任务难度</strong>：双手插销（peg-in-hole）是接触密集的精细操作任务，对端到端模仿学习是公认的难点</li>
+</ol>
+<h3 id="瓶颈分析">瓶颈分析</h3>
+<ul>
+<li><strong>训练阶段</strong>：RTX 4060 算力满载（GPU 98%, 功耗
+79.6W/82W），显存仅用 2.9/8GB → 瓶颈是 GPU 绝对算力，可通过 bf16
+混合精度 ~2× 加速</li>
+<li><strong>评估阶段</strong>：单环境串行渲染（GPU 3%），每 episode ~70
+秒 → 瓶颈是 MuJoCo 渲染 + 单样本推理串行</li>
+</ul>
+<h2 id="遇到的问题与解决方案">遇到的问题与解决方案</h2>
+<table>
+<thead>
+<tr class="header">
+<th>#</th>
+<th>问题</th>
+<th>解决方案</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>1</td>
+<td><code>labmaze</code> 在 Python 3.13 无预编译 wheel，需 bazel
+编译</td>
+<td><code>pip install --no-deps</code> 跳过（主包导入不需要）</td>
+</tr>
+<tr class="even">
+<td>2</td>
+<td>gym-aloha 0.1.4 要求 mujoco&lt;3.9 与 dm_control 1.0.44 要求
+mujoco≥3.11 冲突</td>
+<td><code>--no-deps</code> 装 gym-aloha 后手动升级 mujoco 3.11.0</td>
+</tr>
+<tr class="odd">
+<td>3</td>
+<td>lerobot 0.6.1 需要 hub≥1.6，transformers 4.x 需要 hub&lt;1.0</td>
+<td>锁定 <code>transformers&gt;=5.4,&lt;5.6</code> +
+<code>hub&gt;=1.6,&lt;2.0</code></td>
+</tr>
+<tr class="even">
+<td>4</td>
+<td><code>--eval_freq</code> 参数不存在</td>
+<td>用 <code>--env_eval_freq</code>（0.6.1 命名）</td>
+</tr>
+<tr class="odd">
+<td>5</td>
+<td>训练要求 <code>--policy.push_to_hub</code>（默认 True 需
+repo_id）</td>
+<td>显式 <code>--policy.push_to_hub false</code></td>
+</tr>
+<tr class="even">
+<td>6</td>
+<td>eval 报 <code>Namespace gym_aloha not found</code></td>
+<td>包装脚本提前 <code>import gym_aloha</code></td>
+</tr>
+<tr class="odd">
+<td>7</td>
+<td>eval 报 <code>task_description</code> 属性缺失</td>
+<td>monkey-patch <code>AlohaEnv.task_description</code></td>
+</tr>
+<tr class="even">
+<td>8</td>
+<td>WSL2 无 X server，AsyncVectorEnv 子进程崩溃</td>
+<td><code>--eval.use_async_envs false</code></td>
+</tr>
+<tr class="odd">
+<td>9</td>
+<td>每次评估 35 分钟拖死训练</td>
+<td><code>--env_eval_freq 10000</code>（只在最终评估）+
+<code>--eval.n_episodes 10</code></td>
+</tr>
+<tr class="even">
+<td>10</td>
+<td>续训报"目录已存在"</td>
+<td><code>--config_path &lt;checkpoint&gt;/train_config.json --resume true</code>
+双参数</td>
+</tr>
+</tbody>
+</table>
+<h2 id="超参数观察阶段目标">超参数观察（阶段目标）</h2>
+<table>
+<thead>
+<tr class="header">
+<th>超参数</th>
+<th>作用</th>
+<th>本实验观察</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>chunk_size=100</code></td>
+<td>一次预测 2 秒动作（50Hz×100 步）</td>
+<td>产生平滑的连续动作轨迹</td>
+</tr>
+<tr class="even">
+<td><code>kl_weight=10</code></td>
+<td>CVAE 风格变量的 KL 正则强度</td>
+<td>训练稳定性的关键（官方推荐）</td>
+</tr>
+<tr class="odd">
+<td><code>--steps</code></td>
+<td>训练总步数</td>
+<td>10000→20000 无提升，说明已收敛</td>
+</tr>
+<tr class="even">
+<td><code>--eval.use_async_envs</code></td>
+<td>评估并行方式</td>
+<td>无头环境必须 false</td>
+</tr>
+</tbody>
+</table>
+<h2 id="总结">总结</h2>
+<ol type="1">
+<li><strong>任务达成</strong>：ACT 在 gym-aloha
+仿真环境完整跑通——数据准备 → 训练 → 评估 → 视频输出全链路</li>
+<li><strong>成功率 10%</strong>（1/10）：与 LeRobot
+官方参考（~20%）同量级，处于统计噪声范围；多个 episode
+接近成功，说明模型学到了插销任务的运动模式但精度不足</li>
+<li><strong>核心收获</strong>：
+<ul>
+<li>ACT 输出<strong>关节空间</strong>动作（14 维），配合 Action Chunking
+一次预测 100 步，是"高频控制 × 低频推理"矛盾的工程解法</li>
+<li>CVAE 风格变量（推理时置零）是模仿学习处理演示多样性的关键设计</li>
+<li>仿真环境调试的最大成本在<strong>环境兼容</strong>（版本矩阵），而非算法本身</li>
+</ul></li>
+<li><strong>可改进方向</strong>：增加演示数据量（50→200 episodes）、调大
+batch、bf16 混合精度提速、temporal ensembling 调参</li>
+</ol>
+<h2 id="产出文件">产出文件</h2>
+<pre><code>phase4-act-reproduction/
+├── report.md                              # 本报告
+├── notes/
+│   ├── act-paper-reading.md               # ACT 论文精读笔记
+│   └── aloha-guide.md                     # ALOHA 硬件/操作指南（斯坦福+松灵）
+└── code/
+    ├── train_aloha.py                     # 训练包装脚本（3 个兼容补丁）
+    ├── data/aloha_sim_insertion_human/    # 演示数据集 (88MB)
+    └── outputs/act_aloha_insertion/
+        ├── checkpoints/                   # 10 个 checkpoint + last (4.7GB)
+        └── eval/videos_step_020000/       # 10 个评估推理视频</code></pre>
+</body></html>

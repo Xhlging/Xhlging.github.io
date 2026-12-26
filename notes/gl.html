@@ -1,0 +1,69 @@
+<!doctype html><html lang="zh-CN"><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1"><title>OpenGL 实验</title>
+<style>
+*{box-sizing:border-box}body{margin:4vh auto;padding:0 6vw 4rem;max-width:1050px;background:#faf8f1;color:#213e36;line-height:1.85;font:16px/1.8 system-ui,sans-serif;overflow-wrap:anywhere}h1,h2{font-family:"Songti SC","Noto Serif CJK SC",serif;line-height:1.45}h1{font-size:clamp(24px,4vw,35px)}h2{border-top:1px solid #bdc9bd;padding-top:22px;margin-top:32px}img,video{display:block;max-width:100%;margin:18px auto;border-radius:5px}video{max-height:51vh;background:#12231e}pre{overflow:auto;padding:20px;background:#172e2a;color:#f5ead7;line-height:1.55;border-radius:6px;font-size:14px}table{display:block;max-width:100%;overflow:auto;border-collapse:collapse}th,td{padding:7px 14px;border:1px solid #bac8be}th{background:#e2eae4}a{color:#a33d29}button,input,select{padding:10px;max-width:100%;font:inherit;border:1px solid #b2c2ba;border-radius:5px}button{background:#21574b;color:white;cursor:pointer}button:disabled{opacity:.5}#keys{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;max-width:450px;margin:12px 0}output{display:block;margin:14px 0}details{margin:20px 0}summary{cursor:pointer}small{color:#466558}
+</style><body><h1>OpenGL 3.3 · 渲染循环</h1><p>原程序用 GLFW 创建窗口，通过 GLAD 加载 OpenGL 函数。它将顶点写入缓冲区，循环中只执行清屏，尚未绘制三角形。下面是仓库中的完整入口文件。</p><pre>#include&lt;glad/glad.h&gt;
+#include&lt;glfw3.h&gt;
+#include&lt;iostream&gt;
+
+
+void framebuffer_size_callback(GLFWwindow* window, int width, int height) {
+	glViewport(0, 0, width, height);
+}
+
+void ProcessInput(GLFWwindow* window){
+	if (glfwGetKey(window, GLFW_KEY_ESCAPE) == GLFW_PRESS) {
+		glfwSetWindowShouldClose(window, 1);
+	}
+}
+int main() {
+	//glfw初始化，设置创建提示，来指定OPENGL的context主要版本和次版本，OPENGL的配置模式（核心模式）
+	glfwInit();
+	glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 3);
+	glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 3);
+	glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
+
+	//创捷窗口
+	GLFWwindow* window = glfwCreateWindow(800, 600, &quot;LearnOpenGL&quot;, NULL, NULL);
+	if (window == NULL) {
+		std::cout &lt;&lt; &quot;fail to create a window&quot; &lt;&lt; &quot;\n&quot;;
+		glfwTerminate();
+		return -1;
+	}
+	glfwMakeContextCurrent(window);
+	glfwSetFramebufferSizeCallback(window, framebuffer_size_callback);
+	if (!gladLoadGLLoader((GLADloadproc)glfwGetProcAddress))
+	{
+		std::cout &lt;&lt; &quot;Failed to initialize GLAD&quot; &lt;&lt; std::endl;
+		return -1;
+	}
+	//顶点输入(x,y,z)
+	float vertices[]={ 
+	-0.5f, -0.5f, 0.0f,
+	 0.5f, -0.5f, 0.0f,
+	 0.0f,  0.5f, 0.0f
+	};
+	//我们可以使用glGenBuffers函数生成一个带有缓冲ID的VBO对象：
+	unsigned int VBO;
+	glGenBuffers(1, &amp;VBO);
+
+	//OpenGL有很多缓冲对象类型，顶点缓冲对象的缓冲类型是GL_ARRAY_BUFFER。
+	// OpenGL允许我们同时绑定多个缓冲，只要它们是不同的缓冲类型。
+	// 我们可以使用glBindBuffer函数把新创建的缓冲绑定到GL_ARRAY_BUFFER目标上：
+
+	glBindBuffer(GL_ARRAY_BUFFER, VBO);
+	//然后我们可以调用glBufferData函数，它会把之前定义的顶点数据复制到缓冲的内存中：
+	glBufferData(GL_ARRAY_BUFFER, sizeof(vertices), vertices, GL_STATIC_DRAW);
+
+
+	while (!glfwWindowShouldClose(window)) {
+		ProcessInput(window);
+		//render
+		glad_glClearColor(0.1f, 0.2f, 0.2f, 0.1f);
+		glClear(GL_COLOR_BUFFER_BIT);
+		glfwSwapBuffers(window);
+		glfwPollEvents();
+	
+	}
+	glfwTerminate();
+	return 0;	
+}</pre></body></html>

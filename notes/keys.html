@@ -1,0 +1,262 @@
+<!doctype html><html lang="zh-CN"><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1"><title>智能九键输入</title>
+<style>
+*{box-sizing:border-box}body{margin:4vh auto;padding:0 6vw 4rem;max-width:1050px;background:#faf8f1;color:#213e36;line-height:1.85;font:16px/1.8 system-ui,sans-serif;overflow-wrap:anywhere}h1,h2{font-family:"Songti SC","Noto Serif CJK SC",serif;line-height:1.45}h1{font-size:clamp(24px,4vw,35px)}h2{border-top:1px solid #bdc9bd;padding-top:22px;margin-top:32px}img,video{display:block;max-width:100%;margin:18px auto;border-radius:5px}video{max-height:51vh;background:#12231e}pre{overflow:auto;padding:20px;background:#172e2a;color:#f5ead7;line-height:1.55;border-radius:6px;font-size:14px}table{display:block;max-width:100%;overflow:auto;border-collapse:collapse}th,td{padding:7px 14px;border:1px solid #bac8be}th{background:#e2eae4}a{color:#a33d29}button,input,select{padding:10px;max-width:100%;font:inherit;border:1px solid #b2c2ba;border-radius:5px}button{background:#21574b;color:white;cursor:pointer}button:disabled{opacity:.5}#keys{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;max-width:450px;margin:12px 0}output{display:block;margin:14px 0}details{margin:20px 0}summary{cursor:pointer}small{color:#466558}
+</style><body><h1>智能九键输入</h1><p>网页版移植了数字映射与字典树前缀查询。使用示例词库，也可以添加英文单词。修改仅在本次打开时有效。</p>
+<input id="digits" aria-label="九键数字" inputmode="numeric" value="3268" placeholder="输入 2 至 9"><button id="back">退格</button><button id="clear">清空</button>
+<div id="keys"></div><output id="words"></output>
+<form><input aria-label="新单词" pattern="[a-zA-Z]+" maxlength="45" required placeholder="输入英文单词"><button>加入词库</button></form>
+<script>
+const $=s=>document.querySelector(s),root={},digits=$('#digits');
+const groups=['abc','def','ghi','jkl','mno','pqrs','tuv','wxyz'];
+function add(w){let n=root;for(let c of w){n[c]??={};n=n[c]}n.end=w}
+'ecnu east easy garden hello world good home gone apple code food door book tree robot map urban color word water work lake school green flower data cloud'.split(' ').forEach(add);
+function show(){
+ digits.value=digits.value.replace(/[^2-9]/g,'').slice(0,45);
+ let nodes=[root],results=[];
+ for(let d of digits.value)nodes=nodes.flatMap(n=>[...groups[d-2]].map(c=>n[c]).filter(Boolean));
+ function collect(n){if(n.end)results.push(n.end);for(let c in n)if(c!=='end')collect(n[c])}
+ nodes.forEach(collect);$('#words').textContent='候选词　'+(results.join(' · ')||'没有匹配词');
+}
+groups.forEach((g,i)=>{let b=document.createElement('button');b.textContent=(i+2)+' '+g.toUpperCase();b.onclick=()=>{digits.value+=i+2;show()};$('#keys').append(b)});
+digits.oninput=show;$('#back').onclick=()=>{digits.value=digits.value.slice(0,-1);show()};$('#clear').onclick=()=>{digits.value='';show()};
+$('form').onsubmit=e=>{e.preventDefault();let t=$('form input'),w=t.value.toLowerCase();add(w);digits.value=[...w].map(c=>groups.findIndex(g=>g.includes(c))+2).join('');t.value='';show()};show();
+</script><h2>原版核心代码 · trie.cpp</h2><pre>#include &quot;trie.h&quot;
+#include &lt;QQueue&gt;
+#include &lt;QDebug&gt;
+
+Trie::Trie() {
+    root = new TrieNode();
+    initDigitMap();
+}
+
+Trie::~Trie() {
+    deleteTrie(root);
+}
+
+void Trie::initDigitMap() {
+    digitMap[&#x27;2&#x27;] = &quot;abc&quot;;
+    digitMap[&#x27;3&#x27;] = &quot;def&quot;;
+    digitMap[&#x27;4&#x27;] = &quot;ghi&quot;;
+    digitMap[&#x27;5&#x27;] = &quot;jkl&quot;;
+    digitMap[&#x27;6&#x27;] = &quot;mno&quot;;
+    digitMap[&#x27;7&#x27;] = &quot;pqrs&quot;;
+    digitMap[&#x27;8&#x27;] = &quot;tuv&quot;;
+    digitMap[&#x27;9&#x27;] = &quot;wxyz&quot;;
+}
+
+void Trie::deleteTrie(TrieNode *node) {
+    for (auto child : node-&gt;children) deleteTrie(child);
+    delete node;
+}
+
+void Trie::insert(const QString &amp;word, int freq) {
+    TrieNode *node = root;
+    for (QChar ch : word) {
+        if (!node-&gt;children.contains(ch))
+            node-&gt;children[ch] = new TrieNode();
+        node = node-&gt;children[ch];
+        node-&gt;prefixFreq += freq;
+    }
+    if (node-&gt;isEnd) node-&gt;prefixFreq += (freq - node-&gt;freq); // already existed
+    node-&gt;isEnd = true;
+    node-&gt;freq = freq;
+}
+
+bool Trie::remove(const QString &amp;word) {
+    TrieNode *node = root;
+    QVector&lt;QPair&lt;TrieNode*, QChar&gt;&gt; path;
+
+    for (QChar ch : word) {
+        if (!node-&gt;children.contains(ch)) return false;
+        path.append({node, ch});
+        node = node-&gt;children[ch];
+    }
+
+    if (!node-&gt;isEnd) return false;
+
+    int oldFreq = node-&gt;freq;
+    node-&gt;isEnd = false;
+    node-&gt;freq = 0;
+
+    // 更新前缀频率
+    for (auto &amp;[parent, ch] : path)
+        parent-&gt;children[ch]-&gt;prefixFreq -= oldFreq;
+
+    // 删除无用节点
+    for (int i = path.size() - 1; i &gt;= 0; --i) {
+        TrieNode *parent = path[i].first;
+        QChar ch = path[i].second;
+        TrieNode *child = parent-&gt;children[ch];
+        if (child-&gt;isEnd || !child-&gt;children.isEmpty()) break;
+        delete child;
+        parent-&gt;children.remove(ch);
+    }
+
+    return true;
+}
+
+bool Trie::modify(const QString &amp;word, int newFreq) {
+    if (!remove(word)||newFreq&lt;=0) return false;
+    insert(word, newFreq);
+    return true;
+}
+
+int Trie::getFreq(const QString &amp;word) {
+    TrieNode *node = root;
+    for (QChar ch : word) {
+        if (!node-&gt;children.contains(ch)) return 0;
+        node = node-&gt;children[ch];
+    }
+    return node-&gt;isEnd ? node-&gt;freq : 0;
+}
+
+int Trie::getPrefixFreq(const QString &amp;prefix) {
+    TrieNode *node = root;
+    for (QChar ch : prefix) {
+        if (!node-&gt;children.contains(ch)) return 0;
+        node = node-&gt;children[ch];
+    }
+    return node-&gt;prefixFreq;
+}
+
+void Trie::dfs(TrieNode *node, const QString &amp;path, QStringList &amp;res) {
+    if (node-&gt;isEnd) res.append(path + &quot; &quot; + QString::number(node-&gt;freq));
+    for (auto ch : node-&gt;children.keys())
+        dfs(node-&gt;children[ch], path + ch, res);
+}
+
+QStringList Trie::searchAll() {
+    QStringList res;
+    dfs(root, &quot;&quot;, res);
+    return res;
+}
+
+QStringList Trie::searchByPrefix(const QString &amp;prefix) {
+    TrieNode *node = root;
+    for (QChar ch : prefix) {
+        if (!node-&gt;children.contains(ch)) return {};
+        node = node-&gt;children[ch];
+    }
+    QStringList res;
+    dfs(node, prefix, res);
+    return res;
+}
+
+void Trie::regexDfs(TrieNode *node, const QString &amp;pattern, int index, QString path, QStringList &amp;res) {
+    if (!node) return;
+    if (index == pattern.size()) {
+        if (node-&gt;isEnd) res.append(path);
+        return;
+    }
+    QChar ch = pattern[index];
+    if (ch == &#x27;?&#x27;) {
+        for (auto c : node-&gt;children.keys())
+            regexDfs(node-&gt;children[c], pattern, index + 1, path + c, res);
+    } else if (ch == &#x27;*&#x27;) {
+        regexDfs(node, pattern, index + 1, path, res);
+        for (auto c : node-&gt;children.keys())
+            regexDfs(node-&gt;children[c], pattern, index, path + c, res);
+    } else {
+        if (node-&gt;children.contains(ch))
+            regexDfs(node-&gt;children[ch], pattern, index + 1, path + ch, res);
+    }
+}
+
+QStringList Trie::regexSearch(const QString &amp;pattern) {
+    QStringList res;
+    regexDfs(root, pattern, 0, &quot;&quot;, res);
+    return res;
+}
+
+QString Trie::wordToDigits(const QString &amp;word) {
+    QString result;
+    for (QChar ch : word) {
+        for (auto key : digitMap.keys()) {
+            if (digitMap[key].contains(ch)) {
+                result += key;
+                break;
+            }
+        }
+    }
+    return result;
+}
+
+QStringList Trie::searchByDigitsDetailed(const QString &amp;digits) {
+    QStringList result;
+    if (digits.isEmpty()) return result;
+
+    QQueue&lt;QPair&lt;TrieNode*, QString&gt;&gt; q;
+    q.enqueue({root, &quot;&quot;});
+
+    for (int i = 0; i &lt; digits.size(); ++i) {
+        QChar digit = digits[i];
+        if (!digitMap.contains(digit)) {
+            result.append(&quot;非法数字：&quot; + QString(digit)+&quot;\n请重新输入合法字符串或数字序列&quot;);
+            return result;
+        }
+
+        int levelSize = q.size();
+        QSet&lt;QString&gt; currentLevel;
+
+        for (int j = 0; j &lt; levelSize; ++j) {
+            auto [node, path] = q.dequeue();
+            for (QChar c : digitMap[digit]) {
+                if (node-&gt;children.contains(c)) {
+                    QString newPath = path + c;
+                    q.enqueue({node-&gt;children[c], newPath});
+                    currentLevel.insert(newPath);
+                }
+            }
+        }
+
+        for (const QString &amp;prefix : currentLevel) {
+            result.append(digits.left(i + 1) + &quot; &quot; + prefix);
+        }
+    }
+
+    return result;
+}
+
+
+void Trie::clear() {
+    deleteTrie(root);
+    root = new TrieNode();
+}
+QStringList Trie::fuzzySearch(const QString &amp;digits) {
+    QMap&lt;QString, QStringList&gt; numMap;
+    QStringList all = searchAll();
+    for (const QString &amp;entry : all) {
+        QString word = entry.split(&quot; &quot;)[0];
+        QString d = wordToDigits(word);
+        numMap[d].append(word);
+    }
+    QStringList candidates;
+    for (auto it = numMap.begin(); it != numMap.end(); ++it) {
+        const QString &amp;key = it.key();
+        if (abs(key.length() - digits.length()) &gt; 1) continue;
+        int dist = 0;
+        for (int i = 0; i &lt; std::min(key.length(), digits.length()); ++i)
+            if (key[i] != digits[i]) ++dist;
+        dist += abs(key.length() - digits.length());
+        if (dist &lt;= 1) candidates.append(it.value());
+    }
+    return candidates;
+}
+
+QJsonObject Trie::toJson() {
+    QJsonObject obj;
+    QStringList all = searchAll();
+    for (const QString &amp;entry : all) {
+        QStringList parts = entry.split(&quot; &quot;);
+        if (parts.size() == 2)
+            obj[parts[0]] = parts[1].toInt();
+    }
+    return obj;
+}
+
+void Trie::fromJson(const QJsonObject &amp;obj) {
+    for (auto key : obj.keys()) {
+        insert(key, obj[key].toInt());
+    }
+}
+</pre></body></html>

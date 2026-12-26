@@ -1,0 +1,212 @@
+<!doctype html><html lang="zh-CN"><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1"><title>PCNN 关系抽取</title>
+<style>
+*{box-sizing:border-box}body{margin:4vh auto;padding:0 6vw 4rem;max-width:1050px;background:#faf8f1;color:#213e36;line-height:1.85;font:16px/1.8 system-ui,sans-serif;overflow-wrap:anywhere}h1,h2{font-family:"Songti SC","Noto Serif CJK SC",serif;line-height:1.45}h1{font-size:clamp(24px,4vw,35px)}h2{border-top:1px solid #bdc9bd;padding-top:22px;margin-top:32px}img,video{display:block;max-width:100%;margin:18px auto;border-radius:5px}video{max-height:51vh;background:#12231e}pre{overflow:auto;padding:20px;background:#172e2a;color:#f5ead7;line-height:1.55;border-radius:6px;font-size:14px}table{display:block;max-width:100%;overflow:auto;border-collapse:collapse}th,td{padding:7px 14px;border:1px solid #bac8be}th{background:#e2eae4}a{color:#a33d29}button,input,select{padding:10px;max-width:100%;font:inherit;border:1px solid #b2c2ba;border-radius:5px}button{background:#21574b;color:white;cursor:pointer}button:disabled{opacity:.5}#keys{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;max-width:450px;margin:12px 0}output{display:block;margin:14px 0}details{margin:20px 0}summary{cursor:pointer}small{color:#466558}
+</style><body><h1 id="pcnn-关系抽取">PCNN 关系抽取</h1>
+<h2 id="项目结构">项目结构</h2>
+<pre><code>.
+├── SemEval/                    # 数据目录（预处理后的 npy 文件）
+├── models/
+│   ├── best_model.pt           # 训练好的模型权重
+│   ├── history.json            # 训练历史指标
+│   └── pred.txt                # 测试集预测结果
+├── semeval.py                  # 数据预处理模块（SEMData / SEMLoad）
+├── train_pcnn.py               # 训练脚本
+├── predict.py                  # 预测脚本——加载模型进行预测
+├── plot_training.py            # 训练曲线绘图脚本
+├── loss_curve.png              # 训练曲线图
+└── README.md                   # 本文件</code></pre>
+<h2 id="训练">训练</h2>
+<pre class="bash"><code>cd dataset
+python train_pcnn.py</code></pre>
+<p>训练过程中会自动：</p>
+<ol type="1">
+<li>加载 SemEval 预处理数据（train 8000 / dev 1200 / test 1517）</li>
+<li>按类别分布计算加权损失，缓解类别不平衡</li>
+<li>前 2 轮冻结词向量，第 3 轮开始解冻 fine-tune</li>
+<li>使用 CosineAnnealingLR 学习率衰减（T_max=30）</li>
+<li>每轮保存 dev_f1 最优的 checkpoint</li>
+<li>连续 12 轮 dev_f1 无提升则早停</li>
+<li>训练结束后对测试集进行预测，保存结果</li>
+</ol>
+<p>训练指标保存至 <code>models/history.json</code>。</p>
+<h3 id="训练曲线">训练曲线</h3>
+<p><img src="loss_curve.png" alt="Loss &amp; F1 Curve" /></p>
+<p><strong>训练结果</strong></p>
+<table>
+<thead>
+<tr class="header">
+<th>指标</th>
+<th>值</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>最佳 dev_f1</td>
+<td><strong>0.7208</strong>（epoch 56）</td>
+</tr>
+<tr class="even">
+<td>最终 train_f1</td>
+<td>0.8184</td>
+</tr>
+<tr class="odd">
+<td>最终 loss</td>
+<td>0.3416</td>
+</tr>
+<tr class="even">
+<td>测试集预测</td>
+<td>1517 条</td>
+</tr>
+</tbody>
+</table>
+<h2 id="预测">预测</h2>
+<h3 id="方式一使用预测脚本">方式一：使用预测脚本</h3>
+<pre class="bash"><code>cd dataset
+python predict.py</code></pre>
+<p>脚本会自动加载
+<code>models/best_model.pt</code>，对测试集进行推理，输出格式为每行一个类别
+ID（0-18）：</p>
+<pre><code>14
+17
+11
+...</code></pre>
+<p>结果保存至 <code>models/pred.txt</code>。</p>
+<h3
+id="方式二在自己的代码中加载模型">方式二：在自己的代码中加载模型</h3>
+<pre class="python"><code>import torch
+from predict import PCNN, SemEvalDataset, DefaultConfig
+from torch.utils.data import DataLoader
+
+device = torch.device(&quot;cuda&quot; if torch.cuda.is_available() else &quot;cpu&quot;)
+
+# 加载模型
+opt = DefaultConfig()
+net = PCNN(opt).to(device)
+net.load_state_dict(torch.load(&quot;models/best_model.pt&quot;,
+                                map_location=device, weights_only=True))
+net.eval()
+
+# 加载数据
+dataset = SemEvalDataset(&quot;SemEval&quot;, &quot;test&quot;)
+loader = DataLoader(dataset, batch_size=200, shuffle=False)
+
+# 预测
+@torch.no_grad()
+def predict(net, loader):
+    preds = []
+    for batch in loader:
+        logits = net(
+            batch[&quot;lexical_feature&quot;].to(device),
+            batch[&quot;word_feature&quot;].to(device),
+            batch[&quot;left_pf&quot;].to(device),
+            batch[&quot;right_pf&quot;].to(device),
+        )
+        preds.extend(logits.argmax(dim=1).cpu().tolist())
+    return preds
+
+predictions = predict(net, loader)
+print(predictions[:10])</code></pre>
+<h2 id="关系类别映射">关系类别映射</h2>
+<table>
+<thead>
+<tr class="header">
+<th>ID</th>
+<th>关系</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>0</td>
+<td>Cause-Effect(e1,e2)</td>
+</tr>
+<tr class="even">
+<td>1</td>
+<td>Cause-Effect(e2,e1)</td>
+</tr>
+<tr class="odd">
+<td>2</td>
+<td>Component-Whole(e1,e2)</td>
+</tr>
+<tr class="even">
+<td>3</td>
+<td>Component-Whole(e2,e1)</td>
+</tr>
+<tr class="odd">
+<td>4</td>
+<td>Content-Container(e1,e2)</td>
+</tr>
+<tr class="even">
+<td>5</td>
+<td>Content-Container(e2,e1)</td>
+</tr>
+<tr class="odd">
+<td>6</td>
+<td>Entity-Destination(e1,e2)</td>
+</tr>
+<tr class="even">
+<td>7</td>
+<td>Entity-Destination(e2,e1)</td>
+</tr>
+<tr class="odd">
+<td>8</td>
+<td>Entity-Origin(e1,e2)</td>
+</tr>
+<tr class="even">
+<td>9</td>
+<td>Entity-Origin(e2,e1)</td>
+</tr>
+<tr class="odd">
+<td>10</td>
+<td>Instrument-Agency(e1,e2)</td>
+</tr>
+<tr class="even">
+<td>11</td>
+<td>Instrument-Agency(e2,e1)</td>
+</tr>
+<tr class="odd">
+<td>12</td>
+<td>Member-Collection(e1,e2)</td>
+</tr>
+<tr class="even">
+<td>13</td>
+<td>Member-Collection(e2,e1)</td>
+</tr>
+<tr class="odd">
+<td>14</td>
+<td>Message-Topic(e1,e2)</td>
+</tr>
+<tr class="even">
+<td>15</td>
+<td>Message-Topic(e2,e1)</td>
+</tr>
+<tr class="odd">
+<td>16</td>
+<td>Product-Producer(e1,e2)</td>
+</tr>
+<tr class="even">
+<td>17</td>
+<td>Product-Producer(e2,e1)</td>
+</tr>
+<tr class="odd">
+<td>18</td>
+<td>Other</td>
+</tr>
+</tbody>
+</table>
+<h2 id="模型架构">模型架构</h2>
+<pre><code>输入:
+  - lexical_feature: (batch, 6)    → 实体及上下文词索引
+  - word_feature:   (batch, 98)    → 句子词索引
+  - left_pf:        (batch, 98)    → 到实体1的相对位置
+  - right_pf:       (batch, 98)    → 到实体2的相对位置
+
+词汇特征分支:
+  6个词 → Embedding(50d) → Linear(300d) → Tanh → LayerNorm
+
+句子特征分支:
+  句子词嵌入 (50d) + 位置嵌入 (50d×2) → Conv2D(128) → Dropout → MaxPool
+                                       → Conv2D(128) → Dropout → AdaptiveMaxPool
+                                       → Linear(300d) → Tanh → LayerNorm
+
+分类器:
+  拼接(300+300) → Dropout → Linear(100) → Tanh → Dropout → Linear(19)</code></pre>
+</body></html>

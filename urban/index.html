@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Urban DNA — City Intelligence</title>
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🧬</text></svg>" />
+    <script type="module" crossorigin src="./assets/index-NTjbj8dc.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-C0JSI60R.css">
+  </head>
+  <body class="bg-[#0D1117] text-white antialiased">
+    <style>
+#mobileNav{display:none}
+@media(max-width:1070px){
+#mobileNav{display:flex;justify-content:space-around;height:45px;align-items:center;background:#131d29;color:#ddd;border-bottom:1px solid #364359;font:14px system-ui}
+#mobileNav button{padding:8px 12px}
+#mobileNav button[aria-pressed=true]{color:#85e3ce;border-bottom:2px solid}
+#root>.h-screen{height:calc(100dvh - 45px)}
+#root>.h-screen>div:first-child{position:relative}
+#root aside{position:absolute;inset:0;width:100%;z-index:30;visibility:hidden;pointer-events:none}
+body[data-pane="left"] #root aside:first-child,body[data-pane="right"] #root aside:last-child{visibility:visible;pointer-events:auto}
+#root>.h-screen>div:first-child>div:not(.relative){overflow:auto}
+}
+</style>
+<nav id="mobileNav" aria-label="地图面板"><button data-tab="left">指标与筛选</button><button data-tab="map" aria-pressed="true">主视图</button><button data-tab="right">区域详情</button></nav>
+<script>
+function pane(tab){
+ document.body.dataset.pane=tab;
+ document.querySelectorAll('#mobileNav button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.tab===tab))
+}
+document.querySelector('#mobileNav').onclick=e=>{if(e.target.dataset.tab)pane(e.target.dataset.tab)};
+document.addEventListener('click',e=>{
+ if(e.target.closest('aside:first-child button')&&['对比','地图'].includes(e.target.closest('button').textContent.trim()))pane('map')
+})
+</script>
+<div id="root"></div>
+  </body>
+</html>

@@ -1,0 +1,400 @@
+<!doctype html><html lang="zh-CN"><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1"><title>Video2gif</title>
+<style>
+*{box-sizing:border-box}body{margin:4vh auto;padding:0 6vw 4rem;max-width:1050px;background:#faf8f1;color:#213e36;line-height:1.85;font:16px/1.8 system-ui,sans-serif;overflow-wrap:anywhere}h1,h2{font-family:"Songti SC","Noto Serif CJK SC",serif;line-height:1.45}h1{font-size:clamp(24px,4vw,35px)}h2{border-top:1px solid #bdc9bd;padding-top:22px;margin-top:32px}img,video{display:block;max-width:100%;margin:18px auto;border-radius:5px}video{max-height:51vh;background:#12231e}pre{overflow:auto;padding:20px;background:#172e2a;color:#f5ead7;line-height:1.55;border-radius:6px;font-size:14px}table{display:block;max-width:100%;overflow:auto;border-collapse:collapse}th,td{padding:7px 14px;border:1px solid #bac8be}th{background:#e2eae4}a{color:#a33d29}button,input,select{padding:10px;max-width:100%;font:inherit;border:1px solid #b2c2ba;border-radius:5px}button{background:#21574b;color:white;cursor:pointer}button:disabled{opacity:.5}#keys{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;max-width:450px;margin:12px 0}output{display:block;margin:14px 0}details{margin:20px 0}summary{cursor:pointer}small{color:#466558}
+</style><body><h1>Video2gif · 浏览器版</h1>
+<p>选择本地视频，暂停在想要的起点，再导出一段 GIF。此版本使用浏览器解码和 gifenc 编码，文件留在本机。原版的 FFmpeg 批量转码和 WebP、APNG 导出需要本地后端。</p>
+<input aria-label="选择视频" type="file" accept="video/*"><video controls muted playsinline></video>
+<label>截取时长 <select><option>2</option><option>3</option><option>5</option></select> 秒</label>
+<button disabled>导出 GIF</button><output aria-live="polite"></output><a download="clip.gif" hidden>下载 GIF</a><img alt="结果预览" hidden style="display:none">
+<script type="module">
+import {GIFEncoder,quantize,applyPalette} from './gifenc.js';
+const $=s=>document.querySelector(s),v=$('video'),btn=$('button'),out=$('output'),a=$('a'),img=$('img'),file=$('input');
+let url,result;
+file.onchange=()=>{if(!file.files[0])return;btn.disabled=true;URL.revokeObjectURL(url);url=URL.createObjectURL(file.files[0]);v.src=url;out.textContent='';a.hidden=true;img.style.display='none'};
+v.onloadeddata=()=>btn.disabled=false;v.onerror=()=>out.textContent='浏览器无法解码，请更换视频格式。';
+btn.onclick=async()=>{
+ v.pause();v.controls=false;btn.disabled=file.disabled=true;a.hidden=true;img.style.display='none';
+ try{
+ const c=document.createElement('canvas'),ctx=c.getContext('2d',{willReadFrequently:true}),gif=GIFEncoder(),start=v.currentTime;
+ const scale=Math.min(1,480/Math.max(v.videoWidth,v.videoHeight));c.width=Math.max(1,Math.round(v.videoWidth*scale));c.height=Math.max(1,Math.round(v.videoHeight*scale));
+ const n=Math.ceil(Math.min(v.duration-start,Number($('select').value))*10);
+ if(!n)throw Error('请把进度条移回视频中。');
+ for(let i=0;i<n;i++){
+  out.textContent='正在编码 '+(i+1)+' / '+n;
+  if(i)await new Promise((resolve,reject)=>{let t=setTimeout(()=>reject(Error('解码超时，请换一个视频。')),6000);v.onseeked=()=>{clearTimeout(t);resolve()};v.currentTime=start+i/10});
+  ctx.drawImage(v,0,0,c.width,c.height);let rgba=ctx.getImageData(0,0,c.width,c.height).data,palette=quantize(rgba,128);
+  gif.writeFrame(applyPalette(rgba,palette),c.width,c.height,{palette,delay:100})
+ }
+ gif.finish();URL.revokeObjectURL(result);result=URL.createObjectURL(new Blob([gif.bytes()],{type:'image/gif'}));a.href=img.src=result;a.hidden=false;img.style.display='block';out.textContent='已生成 '+n+' 帧';v.currentTime=start;
+ }catch(e){out.textContent=e.message}finally{v.controls=true;btn.disabled=file.disabled=false}
+};
+</script><details><summary>查看原项目运行说明与 API</summary><h1 id="视频转-gif--webp--apng">视频转 GIF / WebP / APNG</h1>
+<p>基于 ffmpeg
+的高质量视频转动图工具，提供命令行与网页两种使用方式。</p>
+<ul>
+<li><strong>三种输出格式</strong>：GIF（调色板优化）、WebP（体积小，现代浏览器首选）、APNG（无损）</li>
+<li><strong>丰富参数</strong>：时间截取、目标比例（9:16 / 1:1
+等）、裁剪模式、倍速播放、循环次数、文字水印</li>
+<li><strong>异步任务</strong>：网页端转换不阻塞请求，实时进度展示，可随时取消</li>
+<li><strong>工程化</strong>：参数校验、文件大小预估、上传安全校验、过期文件自动清理、日志</li>
+<li><strong>部署</strong>：支持 Docker 一键部署或纯 Python 运行</li>
+</ul>
+<h2 id="快速开始">快速开始</h2>
+<h3 id="方式一docker推荐">方式一：Docker（推荐）</h3>
+<pre class="bash"><code>docker compose up -d --build
+# 打开 http://localhost:5000</code></pre>
+<h3 id="方式二源码运行">方式二：源码运行</h3>
+<pre class="bash"><code># 依赖：Python 3.8+、ffmpeg（apt install ffmpeg / brew install ffmpeg）
+pip install -r requirements.txt
+
+# 网页版（项目根内直接运行）
+./run-web.sh                     # 打开 http://localhost:5000
+
+# 命令行版（项目根内直接运行）
+./run.sh input.mp4</code></pre>
+<blockquote>
+<p>项目根即包本体（平铺布局）。脚本会自动切换到包的父目录再执行
+<code>python -m video2gif.cli</code>；也可手动在项目根的上层目录运行
+<code>python3 -m video2gif.cli input.mp4</code>。</p>
+</blockquote>
+<h2 id="命令行用法">命令行用法</h2>
+<pre class="bash"><code># 基本用法 - 前5秒, 480px宽, 15fps → GIF
+./run.sh input.mp4
+
+# 截取片段
+./run.sh input.mp4 -s 1:30 -d 10 -o out.gif      # 1分30秒起取10秒
+./run.sh input.mp4 -w 640 -f 20                  # 640px宽, 20fps
+
+# 输出 WebP / APNG
+./run.sh input.mp4 -F webp -q 85                 # 有损 WebP, 质量85
+./run.sh input.mp4 -F apng                       # 无损 APNG
+
+# 竖屏裁剪（发小红书/抖音 9:16）
+./run.sh input.mp4 -a 9:16 -m fill
+
+# 倍速与循环
+./run.sh input.mp4 -x 2 -l 1                     # 2倍速, 循环1次
+
+# 水印
+./run.sh input.mp4 --watermark &quot;©MySite&quot; --watermark-pos tr
+
+# 先预估文件大小
+./run.sh input.mp4 --estimate</code></pre>
+<h3 id="参数一览">参数一览</h3>
+<table>
+<thead>
+<tr class="header">
+<th>参数</th>
+<th>说明</th>
+<th>默认值</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>input</code></td>
+<td>输入视频路径</td>
+<td>必填</td>
+</tr>
+<tr class="even">
+<td><code>-o, --output</code></td>
+<td>输出文件路径</td>
+<td>同名+格式后缀</td>
+</tr>
+<tr class="odd">
+<td><code>-F, --format</code></td>
+<td>输出格式 <code>gif</code> / <code>webp</code> /
+<code>apng</code></td>
+<td>gif</td>
+</tr>
+<tr class="even">
+<td><code>-s, --start</code></td>
+<td>起始时间（秒或 <code>H:M:S</code>）</td>
+<td>0</td>
+</tr>
+<tr class="odd">
+<td><code>-d, --duration</code></td>
+<td>截取时长（秒）</td>
+<td>5</td>
+</tr>
+<tr class="even">
+<td><code>-w, --width</code></td>
+<td>输出宽度（px）</td>
+<td>480</td>
+</tr>
+<tr class="odd">
+<td><code>-f, --fps</code></td>
+<td>帧率</td>
+<td>15</td>
+</tr>
+<tr class="even">
+<td><code>-m, --mode</code></td>
+<td>缩放模式 <code>contain</code> / <code>fill</code> /
+<code>stretch</code></td>
+<td>contain</td>
+</tr>
+<tr class="odd">
+<td><code>-a, --aspect</code></td>
+<td>目标宽高比（<code>16:9</code> / <code>9:16</code> /
+<code>1:1</code>…）</td>
+<td>跟随原比例</td>
+</tr>
+<tr class="even">
+<td><code>-x, --speed</code></td>
+<td>播放倍速（&gt;1 加速）</td>
+<td>1</td>
+</tr>
+<tr class="odd">
+<td><code>-l, --loop</code></td>
+<td>循环次数（0=无限）</td>
+<td>0</td>
+</tr>
+<tr class="even">
+<td><code>--colors</code></td>
+<td>GIF 调色板颜色数（2 的幂）</td>
+<td>256</td>
+</tr>
+<tr class="odd">
+<td><code>--no-dither</code></td>
+<td>GIF 关闭抖动</td>
+<td>开启</td>
+</tr>
+<tr class="even">
+<td><code>-q, --quality</code></td>
+<td>WebP 有损质量 0-100</td>
+<td>80</td>
+</tr>
+<tr class="odd">
+<td><code>--lossless</code></td>
+<td>WebP 无损模式</td>
+<td>关闭</td>
+</tr>
+<tr class="even">
+<td><code>--watermark</code></td>
+<td>水印文本（支持中文，需配合字体）</td>
+<td>无</td>
+</tr>
+<tr class="odd">
+<td><code>--watermark-size/-color/-font</code></td>
+<td>水印字号/颜色/字体文件</td>
+<td>24 / white / 系统字体</td>
+</tr>
+<tr class="even">
+<td><code>--watermark-pos</code></td>
+<td>水印九宫格位置</td>
+<td>br</td>
+</tr>
+<tr class="odd">
+<td><code>--watermark-x/-y</code></td>
+<td>水印百分比坐标（0-100，覆盖 pos）</td>
+<td>-</td>
+</tr>
+<tr class="even">
+<td><code>--estimate</code></td>
+<td>仅估算输出大小并退出</td>
+<td>-</td>
+</tr>
+</tbody>
+</table>
+<h2 id="网页版功能">网页版功能</h2>
+<ul>
+<li><strong>多视频队列</strong>：可同时上传多个视频，侧边栏展示任务队列（每个视频独立进度与结果），
+点击条目切换详情页（URL 带
+<code>#/s/&lt;id&gt;</code>，刷新可恢复）；各视频参数独立保存</li>
+<li>拖拽/点击上传（支持多选），自动识别分辨率、时长、大小</li>
+<li>格式一键切换（GIF / WebP / APNG），参数面板按格式自动适配</li>
+<li>目标比例与裁剪模式（原比例 / 16:9 / 9:16 / 1:1 / 4:3 ×
+保持/填充/拉伸）</li>
+<li>「标记预览时间为起点」辅助选取时间点</li>
+<li>转换前预估文件大小，转换后实时进度、随时取消</li>
+<li><strong>水印画布</strong>：在预览画面上直接拖拽水印定位、滑块调字号（所见即所得），
+可上传 TTF/OTF 字体，中文与任意字符正确渲染；裁剪取景随比例实时模拟</li>
+<li>完成后内联预览 + 下载，文件过大自动给出压缩建议</li>
+<li>全程本地处理，视频不上传第三方</li>
+</ul>
+<h2 id="配置环境变量">配置（环境变量）</h2>
+<table>
+<thead>
+<tr class="header">
+<th>变量</th>
+<th>说明</th>
+<th>默认值</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>VIDEO2GIF_HOST</code> / <code>VIDEO2GIF_PORT</code></td>
+<td>监听地址与端口</td>
+<td><code>0.0.0.0</code> / <code>5000</code></td>
+</tr>
+<tr class="even">
+<td><code>VIDEO2GIF_DATA_DIR</code></td>
+<td>数据目录（上传与转换产物）</td>
+<td><code>./data</code></td>
+</tr>
+<tr class="odd">
+<td><code>VIDEO2GIF_MAX_UPLOAD_MB</code></td>
+<td>单文件上传上限（MB）</td>
+<td><code>1024</code></td>
+</tr>
+<tr class="even">
+<td><code>VIDEO2GIF_MAX_DURATION_S</code></td>
+<td>单次截取最长时长（秒）</td>
+<td><code>600</code></td>
+</tr>
+<tr class="odd">
+<td><code>VIDEO2GIF_MAX_WIDTH</code> /
+<code>VIDEO2GIF_MAX_FPS</code></td>
+<td>宽度/帧率上限</td>
+<td><code>1920</code> / <code>30</code></td>
+</tr>
+<tr class="even">
+<td><code>VIDEO2GIF_WORKERS</code></td>
+<td>并发转换任务数</td>
+<td><code>2</code></td>
+</tr>
+<tr class="odd">
+<td><code>VIDEO2GIF_TASK_TIMEOUT_S</code></td>
+<td>单任务超时（秒）</td>
+<td><code>600</code></td>
+</tr>
+<tr class="even">
+<td><code>VIDEO2GIF_SESSION_TTL_S</code></td>
+<td>会话/文件保留时长（秒）</td>
+<td><code>86400</code>（24h）</td>
+</tr>
+<tr class="odd">
+<td><code>VIDEO2GIF_LOG_LEVEL</code></td>
+<td>日志级别</td>
+<td><code>INFO</code></td>
+</tr>
+</tbody>
+</table>
+<h2 id="格式怎么选">格式怎么选</h2>
+<table>
+<thead>
+<tr class="header">
+<th>格式</th>
+<th>体积</th>
+<th>画质</th>
+<th>适用场景</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>GIF</td>
+<td>大</td>
+<td>256 色有损</td>
+<td>聊天表情、论坛/邮件等老平台</td>
+</tr>
+<tr class="even">
+<td>WebP</td>
+<td>小（约为 GIF 的 1/3~1/5）</td>
+<td>有损/无损可调</td>
+<td>网页、社交平台、现代浏览器</td>
+</tr>
+<tr class="odd">
+<td>APNG</td>
+<td>中</td>
+<td>无损</td>
+<td>对质量要求高的展示场景</td>
+</tr>
+</tbody>
+</table>
+<blockquote>
+<p>网页场景优先 WebP：体积小一个量级，且支持 alpha 透明与更高色深。</p>
+</blockquote>
+<h2 id="http-api">HTTP API</h2>
+<table>
+<thead>
+<tr class="header">
+<th>接口</th>
+<th>方法</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>/api/upload</code></td>
+<td>POST</td>
+<td>上传视频（multipart），返回 <code>session_id</code> 与视频信息</td>
+</tr>
+<tr class="even">
+<td><code>/api/convert</code></td>
+<td>POST</td>
+<td>提交转换任务（JSON 参数），返回 <code>task_id</code> 与大小预估</td>
+</tr>
+<tr class="odd">
+<td><code>/api/status/&lt;task_id&gt;</code></td>
+<td>GET</td>
+<td>查询任务状态：<code>status</code> / <code>progress</code> /
+<code>stage</code></td>
+</tr>
+<tr class="even">
+<td><code>/api/cancel/&lt;task_id&gt;</code></td>
+<td>POST</td>
+<td>取消任务</td>
+</tr>
+<tr class="odd">
+<td><code>/api/download/&lt;task_id&gt;</code></td>
+<td>GET</td>
+<td>下载转换结果</td>
+</tr>
+<tr class="even">
+<td><code>/api/preview/&lt;session_id&gt;</code></td>
+<td>GET</td>
+<td>预览源视频（支持 Range）</td>
+</tr>
+<tr class="odd">
+<td><code>/api/session/&lt;session_id&gt;</code></td>
+<td>GET</td>
+<td>会话详情（含任务队列摘要）</td>
+</tr>
+<tr class="even">
+<td><code>/api/session/&lt;session_id&gt;</code></td>
+<td>DELETE</td>
+<td>删除会话（释放磁盘）</td>
+</tr>
+<tr class="odd">
+<td><code>/api/sessions</code></td>
+<td>GET</td>
+<td>全部会话与任务队列（最新在前，供侧边栏轮询）</td>
+</tr>
+<tr class="even">
+<td><code>/api/capabilities</code></td>
+<td>GET</td>
+<td>探测 ffmpeg 能力（drawtext / webp / apng）</td>
+</tr>
+<tr class="odd">
+<td><code>/api/font/&lt;session_id&gt;</code></td>
+<td>POST</td>
+<td>上传水印字体（TTF/OTF/TTC，≤30MB）</td>
+</tr>
+</tbody>
+</table>
+<h2 id="开发与测试">开发与测试</h2>
+<pre class="bash"><code>pip install -r requirements-dev.txt
+python -m pytest tests/          # 66 个用例：单元（filter/时间解析/预估）+ 集成（真实 ffmpeg 三格式/任务队列/Web 全流程）</code></pre>
+<h2 id="常见问题">常见问题</h2>
+<p><strong>Q: 提示 <code>ffmpeg: command not found</code></strong>
+Ubuntu/Debian: <code>sudo apt install ffmpeg</code>；macOS:
+<code>brew install ffmpeg</code>；Windows:
+<code>winget install ffmpeg</code>。</p>
+<p><strong>Q: GIF 文件太大</strong> 降宽度（如 320px）、降帧率（如
+10fps）、缩短时长，或换 WebP 格式。</p>
+<p><strong>Q: ffprobe 检查 WebP 报
+<code>image data not found</code></strong> Ubuntu 的 ffmpeg 6.1 webp
+demuxer 不支持解码动画 WebP（编码不受影响）。产物是合法动画 WebP（含
+VP8X/ANIM/ANMF chunk），浏览器可直接播放；如需命令行验证，用
+<code>ffmpeg -i out.webp</code> 转成 mp4 或直接浏览器打开。</p>
+<p><strong>Q: 中文水印显示为方块</strong> drawtext 默认走
+fontconfig，命中不含中文的字体时中文渲染为方块。网页版在水印面板上传
+TTF/OTF 字体即可（浏览器与后端同时使用）；CLI 用
+<code>--watermark-font</code> 指定字体文件。Docker 镜像已内置 Noto
+CJK。</p>
+<p><strong>Q: 网页版转换很慢 / 排队</strong> 转换是 CPU
+密集任务，<code>VIDEO2GIF_WORKERS</code> 控制并发数。单任务时长受
+<code>VIDEO2GIF_TASK_TIMEOUT_S</code> 保护。</p>
+<p><strong>Q: 上传失败提示类型不支持</strong>
+检查扩展名是否在支持列表（mp4/mov/avi/webm/mkv/m4v/mpeg/mpg/ts/flv/wmv/3gp），<code>.gif</code>
+等图片不是视频。</p>
+</details></body></html>

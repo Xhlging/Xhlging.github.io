@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>图片颜色聚类可视化</title>
+    <!-- ECharts 可视化库 -->
+    <script src="echarts.min.js"></script>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="container">
+        <header class="header">
+            <h1>ColorScope <span class="subtitle">图片颜色聚类分析</span></h1>
+        </header>
+
+        <!-- 控制面板 -->
+        <div class="controls">
+            <!-- 图片选择 -->
+            <div class="control-group">
+                <label>📁 选择图片</label>
+                <select id="imageSelector">
+                    <option value="">-- 选择示例图片 --</option>
+                    <option value="images/sample1.jpg">示例 1</option>
+                    <option value="images/sample2.jpg">示例 2</option>
+                    <option value="images/sample3.jpg">示例 3</option>
+                </select>
+                <input type="file" id="fileInput" accept="image/*" style="display:none">
+                <button id="uploadBtn" class="btn btn-secondary">上传本地图片</button>
+            </div>
+
+            <!-- K 值调节 -->
+            <div class="control-group">
+                <label>K 值：<span id="kValue">5</span></label>
+                <input type="range" id="kSlider" min="2" max="50" value="5">
+            </div>
+
+            <!-- 颜色空间选择 -->
+            <div class="control-group">
+                <label>颜色空间</label>
+                <select id="colorSpace">
+                    <option value="RGB">RGB</option>
+                    <option value="LAB">LAB</option>
+                </select>
+            </div>
+
+            <!-- 图表类型选择 -->
+            <div class="control-group">
+                <label>图表类型</label>
+                <select id="chartType">
+                    <option value="bar">柱状图</option>
+                    <option value="pie">饼图</option>
+                </select>
+            </div>
+
+            <!-- 操作按钮 -->
+            <button id="analyzeBtn" class="btn btn-primary">开始聚类</button>
+            <button id="aiBtn" style="display:none" class="btn btn-ai">AI 和谐度分析</button>
+        </div>
+
+        <!-- 主要内容区域 -->
+        <div class="main-content">
+        
+            <div class="image-section">
+                <h3>原图预览</h3>
+                <div class="image-container">
+                    <canvas id="imageCanvas"></canvas>
+                    <p id="imageInfo" class="image-info"></p>
+                </div>
+            </div>
+
+         
+            <div class="chart-section">
+                <h3>聚类结果</h3>
+                <div id="chartContainer" class="chart-container"></div>
+            </div>
+        </div>
+
+       
+        <div class="comparison-section" id="comparisonSection" style="display:none">
+            <h3>聚类效果对比</h3>
+            <div class="comparison-container-horizontal">
+                <div class="comparison-item">
+                    <h4>原图</h4>
+                    <canvas id="originalCanvas"></canvas>
+                </div>
+                <div class="comparison-item">
+                    <h4>聚类后 (K=<span id="reconstructK">5</span>)</h4>
+                    <canvas id="reconstructCanvas"></canvas>
+                    <p class="reconstruct-info">仅使用 <span id="colorCount">5</span> 种颜色重建</p>
+                </div>
+            </div>
+        </div>
+
+     
+        <div id="aiResult" class="ai-result" style="display:none">
+            <h3>AI 颜色和谐度分析</h3>
+            <div id="aiContent"></div>
+        </div>
+
+     
+        <div id="loading" class="loading" style="display:none">
+            <div class="spinner"></div>
+            <p id="loadingText">处理中...</p>
+        </div>
+    </div>
+
+    <!-- 引入 JavaScript 模块 -->
+    <script src="kmeans.js"></script>
+    <script src="color.js"></script>
+    <script src="script.js"></script>
+</body>
+</html>

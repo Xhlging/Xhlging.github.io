@@ -1,0 +1,210 @@
+<!doctype html><html lang="zh-CN"><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1"><title>CUDA Self-Attention</title>
+<style>
+*{box-sizing:border-box}body{margin:4vh auto;padding:0 6vw 4rem;max-width:1050px;background:#faf8f1;color:#213e36;line-height:1.85;font:16px/1.8 system-ui,sans-serif;overflow-wrap:anywhere}h1,h2{font-family:"Songti SC","Noto Serif CJK SC",serif;line-height:1.45}h1{font-size:clamp(24px,4vw,35px)}h2{border-top:1px solid #bdc9bd;padding-top:22px;margin-top:32px}img,video{display:block;max-width:100%;margin:18px auto;border-radius:5px}video{max-height:51vh;background:#12231e}pre{overflow:auto;padding:20px;background:#172e2a;color:#f5ead7;line-height:1.55;border-radius:6px;font-size:14px}table{display:block;max-width:100%;overflow:auto;border-collapse:collapse}th,td{padding:7px 14px;border:1px solid #bac8be}th{background:#e2eae4}a{color:#a33d29}button,input,select{padding:10px;max-width:100%;font:inherit;border:1px solid #b2c2ba;border-radius:5px}button{background:#21574b;color:white;cursor:pointer}button:disabled{opacity:.5}#keys{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;max-width:450px;margin:12px 0}output{display:block;margin:14px 0}details{margin:20px 0}summary{cursor:pointer}small{color:#466558}
+</style><body><h1 id="cuda-self-attention">CUDA Self-Attention</h1>
+<p>从零实现的 Scaled Dot-Product Self-Attention CUDA kernel，封装为
+PyTorch 自定义算子。 并行计算课程项目。</p>
+<h2 id="overview">Overview</h2>
+<p>实现了两个版本的 Self-Attention 前向 kernel：</p>
+<table>
+<thead>
+<tr class="header">
+<th>Version</th>
+<th>Description</th>
+<th>Techniques</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><strong>Naive</strong></td>
+<td>无优化基准实现</td>
+<td>每个 thread 处理一个 query 位置，局部数组存储 scores</td>
+</tr>
+<tr class="even">
+<td><strong>Tiled</strong></td>
+<td>共享内存优化版</td>
+<td>Q/K/V tile 加载、online softmax、D_PAD bank conflict 消除、K+V
+同时加载</td>
+</tr>
+</tbody>
+</table>
+<p>与 PyTorch <code>scaled_dot_product_attention</code> (math backend)
+做了正确性交叉验证和性能对比。</p>
+<h2 id="environment">Environment</h2>
+<ul>
+<li><strong>GPU:</strong> NVIDIA GeForce RTX 4060 Laptop (SM 8.9, 24
+SMs, 8GB)</li>
+<li><strong>CUDA Toolkit:</strong> 12+ (tested with 13.3)</li>
+<li><strong>PyTorch:</strong> 2.0+ (tested with 2.11.0)</li>
+<li><strong>Python:</strong> 3.12+</li>
+<li><strong>Compiler:</strong> GCC 12+ (conda g++ 15.2 recommended)</li>
+</ul>
+<h2 id="quick-start">Quick Start</h2>
+<pre class="bash"><code># 1. Install CUDA toolkit + PyTorch
+conda create -n cuda-attention python=3.12 -y
+conda activate cuda-attention
+conda install -c nvidia cuda-nvcc cuda-cudart -y
+pip install torch ninja
+
+# 2. Build
+cd ~/projects/cuda-self-attention
+export CUDA_HOME=$CONDA_PREFIX
+export CXX=$CONDA_PREFIX/bin/x86_64-conda-linux-gnu-c++
+export CC=$CONDA_PREFIX/bin/x86_64-conda-linux-gnu-cc
+python3 setup.py build_ext --inplace
+
+# 3. Test
+export LD_LIBRARY_PATH=$CONDA_PREFIX/lib:$(python3 -c &quot;import torch; print(&#39;/&#39;.join(torch.__file__.split(&#39;/&#39;)[:-1] + [&#39;lib&#39;]))&quot;)
+PYTHONPATH=. python3 tests/test_naive.py
+PYTHONPATH=. python3 tests/test_tiled.py</code></pre>
+<blockquote>
+<p><strong>Note:</strong> If using the system GCC, you may encounter C++
+template compatibility issues with PyTorch headers. The conda-provided
+GCC (via <code>cxx_linux-64</code> package) is recommended.</p>
+</blockquote>
+<h2 id="usage">Usage</h2>
+<pre class="python"><code>import torch
+from attention import attention_naive, attention_tiled
+
+B, H, N, D = 2, 4, 128, 64
+q = torch.randn(B, H, N, D, device=&#39;cuda&#39;)
+k = torch.randn(B, H, N, D, device=&#39;cuda&#39;)
+v = torch.randn(B, H, N, D, device=&#39;cuda&#39;)
+scale = D ** -0.5
+
+out_naive = attention_naive(q, k, v, scale)  # baseline
+out_tiled = attention_tiled(q, k, v, scale)  # optimized</code></pre>
+<h2 id="correctness">Correctness</h2>
+<p>Both kernels verified against PyTorch
+<code>scaled_dot_product_attention</code> with math backend
+(FlashAttention and MemEfficientAttention disabled for fair
+comparison).</p>
+<pre><code>N      | Naive diff   | Tiled diff    | Tiled vs Naive
+───────┼──────────────┼───────────────┼───────────────
+   32  | 4.77e-07 ✅  | 7.15e-07 ✅   | 4.77e-07 ✅
+   64  | 4.77e-07 ✅  | 5.36e-07 ✅   | 5.36e-07 ✅
+  128  | 4.77e-07 ✅  | 5.96e-07 ✅   | 6.56e-07 ✅
+  256  | 4.17e-07 ✅  | 4.77e-07 ✅   | 4.47e-07 ✅
+  512  | 4.32e-07 ✅  | 7.45e-07 ✅   | 5.66e-07 ✅
+ 1024  | 4.17e-07 ✅  | 7.15e-07 ✅   | 6.56e-07 ✅</code></pre>
+<p>All max absolute deviations &lt; 1e-6, well within 1e-3
+tolerance.</p>
+<h2 id="performance">Performance</h2>
+<p>Conditions: B=2, H=4, D=64, float32, RTX 4060 Laptop GPU.</p>
+<table>
+<thead>
+<tr class="header">
+<th>N</th>
+<th>Naive (μs)</th>
+<th>Tiled (μs)</th>
+<th>PyTorch (μs)</th>
+<th>Speedup</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>32</td>
+<td>316.5</td>
+<td>139.0</td>
+<td>243.3</td>
+<td>2.28×</td>
+</tr>
+<tr class="even">
+<td>64</td>
+<td>544.1</td>
+<td>306.5</td>
+<td>222.1</td>
+<td>1.78×</td>
+</tr>
+<tr class="odd">
+<td>128</td>
+<td>1,030.5</td>
+<td>374.6</td>
+<td>159.7</td>
+<td>2.75×</td>
+</tr>
+<tr class="even">
+<td>256</td>
+<td>2,891.9</td>
+<td>465.4</td>
+<td>148.2</td>
+<td>6.21×</td>
+</tr>
+<tr class="odd">
+<td>512</td>
+<td>8,327.5</td>
+<td>1,351.0</td>
+<td>206.3</td>
+<td>6.16×</td>
+</tr>
+<tr class="even">
+<td>1024</td>
+<td>47,779.8</td>
+<td>4,684.5</td>
+<td>1,464.3</td>
+<td>10.20×</td>
+</tr>
+</tbody>
+</table>
+<p>Key observations:</p>
+<ul>
+<li><strong>Tiled vs Naive:</strong> 2–10× speedup after bank conflict
+elimination + K/V simultaneous load</li>
+<li><strong>PyTorch vs Tiled:</strong> 3–4× faster (cuBLAS GEMM + Tensor
+Cores vs. hand-written dot products), narrowed from original 7–20×
+gap</li>
+<li><strong>Bank conflict fix (D_PAD = D + 1):</strong> single largest
+contributor, eliminates 32-way shared memory bank conflicts</li>
+<li><strong>N=1024:</strong> Tiled outperforms Naive by 10×,
+demonstrating the impact of shared memory tiling combined with
+conflict-free access</li>
+</ul>
+<h2 id="project-structure">Project Structure</h2>
+<pre><code>cuda-self-attention/
+├── setup.py                        # PyTorch CUDAExtension build
+├── csrc/
+│   ├── attention_kernel.cu         # CUDA kernels (naive + tiled)
+│   └── attention_bindings.cpp      # PYBIND11 + Torch bindings
+├── attention/
+│   └── __init__.py                 # Python API
+├── tests/
+│   ├── test_naive.py               # Naive correctness tests
+│   └── test_tiled.py               # Tiled correctness + cross-validation
+├── benchmark/
+│   ├── benchmark_speed.py          # Performance benchmark
+│   └── results/summary.md          # Full project summary
+└── .hermes/plans/                  # Implementation plan</code></pre>
+<h2 id="key-implementation-details">Key Implementation Details</h2>
+<h3 id="naive-kernel">Naive Kernel</h3>
+<p>Each CUDA block handles one <code>(batch, head)</code> pair. Each
+thread handles one query position and stores all N scores in a local
+<code>float[1024]</code> array. No shared memory — intentionally the
+simplest possible baseline.</p>
+<h3 id="tiled-kernel">Tiled Kernel</h3>
+<ul>
+<li><strong>TILE_N = 32</strong>: chosen to keep shared memory under 48
+KB limit</li>
+<li><strong>D_PAD = D + 1</strong>: row stride padded to 65 to eliminate
+32-way shared memory bank conflicts
+(<code>bank = (ti * 65 + d) % 32 = (ti + d) % 32</code>, stride=1 across
+warp threads)</li>
+<li><strong>K and V loaded simultaneously</strong>: 3 separate smem
+regions (Q_smem + K_smem + V_smem, ~25 KB total), reducing
+<code>__syncthreads()</code> from 4 to 2 per tile</li>
+<li><strong>Online softmax</strong>: running max + running denominator
+maintained across tiles to avoid storing the full N×N attention
+matrix</li>
+<li><strong>Compile-time loop unrolling</strong>: kernels templated on
+<code>D</code> for full inner-loop unrolling by nvcc</li>
+<li><strong>Grid</strong>: 2D <code>(ceil(N/TILE_N), B×H)</code> mapping
+tile index and batch-head</li>
+</ul>
+<h3 id="optimization-history">Optimization History</h3>
+<p>The tiled kernel originally suffered from 32-way bank conflicts due
+to the shared memory stride D=64
+(<code>bank = (ti * 64 + d) % 32 = d % 32</code>). Fixing this with a
+D+1=65 padding column was the single most impactful optimization,
+delivering 1.4–3.3× speedup alone.</p>
+<h2 id="license">License</h2>
+<p>MIT</p>
+</body></html>
