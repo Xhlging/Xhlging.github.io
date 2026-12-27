@@ -323,3 +323,14 @@ body {
 ::-webkit-scrollbar-thumb:hover {
     background: var(--apricot-cream);
 }
+
+@media (max-width: 900px) {
+  .container {padding: 12px}
+  .controls {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:12px;padding:12px}
+  .control-group, .control-group select, #kSlider, .btn {min-width:0;width:100%;max-width:100%;box-sizing:border-box}
+  .btn, .control-group select, #kSlider {min-height:44px;font-size:16px}
+  .controls > *, .main-content > *, .comparison > * {min-width:0}
+  .header h1 {font-size:22px}
+  .subtitle {display:block;margin:6px 0}
+  canvas {max-width:100%}
+}
